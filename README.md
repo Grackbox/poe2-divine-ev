@@ -60,7 +60,7 @@ is already at or above the target.
 Body armours, helmets, gloves and boots of any base (armour, evasion, energy shield and hybrids)
 get the same figures for their defences. Body armours can be given 2 rune sockets; helmets,
 gloves and boots 1. Rings count only their resistances, summed over elements (all elemental resistances adds to
-fire, cold and lightning), and flat damage added to attacks; implicit mods do not reroll. Rings
+fire, cold and lightning), chaos resistance apart, and flat damage added to attacks; implicit mods do not reroll. Rings
 also show the result of 20% catalyst quality: the best catalyst for resistances and the best for
 flat damage (Xoph's raises fire resistance, all elemental resistances, fire and cold resistances
 and fire damage to attacks, and so on). Quality already on the ring is taken off the shown values

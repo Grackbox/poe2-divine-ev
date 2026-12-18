@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.12';
+  const VERSION = '3.13';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -344,7 +344,8 @@
   }
 
   // ---------- rings: resistances and flat damage to attacks ----------
-  // res: the sum over elements (all elemental resistances adds to fire, cold and lightning);
+  // res: elemental resistances summed over elements (all elemental resistances adds to fire, cold
+  // and lightning); chaos: chaos resistance, kept apart;
   // flat: average damage added to attacks. Other ring mods are left out.
   // A catalyst's quality (20% at most on a ring) raises every mod with its tag: Xoph's fire
   // (fire resistance, all elemental resistances, fire damage to attacks), and so on.
@@ -355,7 +356,8 @@
   const RING_QUALITY = 20;
   function classifyRing(text) {
     let m;
-    if ((m = text.match(/^\+\d+% to (Fire|Cold|Lightning|Chaos) Resistance$/))) return 'res:' + m[1].toLowerCase();
+    if (/^\+\d+% to Chaos Resistance$/.test(text)) return 'chaos:chaos';
+    if ((m = text.match(/^\+\d+% to (Fire|Cold|Lightning) Resistance$/))) return 'res:' + m[1].toLowerCase();
     if (/^\+\d+% to all Elemental Resistances$/.test(text)) return 'res:fire,cold,lightning';
     if ((m = text.match(/^\+\d+% to (Fire|Cold|Lightning) and (Fire|Cold|Lightning) Resistances$/))) return 'res:' + m[1].toLowerCase() + ',' + m[2].toLowerCase();
     if ((m = text.match(/^Adds \d+ to \d+ (Physical|Fire|Cold|Lightning|Chaos) Damage to Attacks$/))) return 'flat:' + m[1].toLowerCase() + ',attack';
@@ -388,20 +390,21 @@
     const key = belt ? 'belt' : 'ring';
     const corrupted = isCorrupted(row);
     const q0 = ringQuality(row);
-    // tally: {res (implicit), resX (explicit, before magnitudes), mag, flat, tag: {fire: {res, flat}, ...}}
-    // of the values before quality.
-    const tally = () => ({ res: 0, resX: 0, mag: 0, flat: 0, tag: {} });
+    // tally: {res, chaos (implicit), resX, chaosX (explicit, before magnitudes), mag, flat,
+    // tag: {fire: {res, chaos, flat}, ...}} of the values before quality.
+    const RES = new Set(['res', 'chaos']);
+    const tally = () => ({ res: 0, resX: 0, chaos: 0, chaosX: 0, mag: 0, flat: 0, tag: {} });
     const copy = f => ({ ...f, tag: Object.fromEntries(Object.entries(f.tag).map(([g, x]) => [g, { ...x }])) });
     const put = (t, kind, v, type) => {
       const st = ringStat(kind);
       if (st === 'mag') { t.mag += v; return; }
-      if (st === 'res' && EXPLICIT(type)) t.resX += v; else t[st] += v;
-      for (const g of ringTags(kind)) { (t.tag[g] = t.tag[g] || { res: 0, flat: 0 })[st] += v; }
+      if (RES.has(st) && EXPLICIT(type)) t[st + 'X'] += v; else t[st] += v;
+      for (const g of ringTags(kind)) { (t.tag[g] = t.tag[g] || { res: 0, chaos: 0, flat: 0 })[st] += v; }
     };
     const withQ = (t, tag, q) => {
-      const o = { res: t.res + t.resX * (1 + t.mag / 100), flat: t.flat };
+      const o = { res: t.res + t.resX * (1 + t.mag / 100), chaos: t.chaos + t.chaosX * (1 + t.mag / 100), flat: t.flat };
       const x = tag && t.tag[tag];
-      if (x) { o.res += x.res * q / 100; o.flat += x.flat * q / 100; }
+      if (x) for (const k of ['res', 'chaos', 'flat']) o[k] += x[k] * q / 100;
       return o;
     };
     const fixed = tally(), all = tally(), roll = [];
@@ -410,17 +413,17 @@
     for (const m of mods) {
       // Shown values carry the quality and the magnitudes now on the item: take them off.
       let boost = q0.tag && ringTags(m.kind).includes(q0.tag) ? 1 + q0.q / 100 : 1;
-      if (ringStat(m.kind) === 'res' && EXPLICIT(m.type)) boost *= 1 + mag0 / 100;
+      if (RES.has(ringStat(m.kind)) && EXPLICIT(m.type)) boost *= 1 + mag0 / 100;
       const v = ringValue(m.kind, m.vals) / boost;
       put(all, m.kind, v, m.type);
       if (!corrupted && !RING_FIXED.has(m.type) && m.ranges.length) roll.push(m);
       else put(fixed, m.kind, v, m.type);
     }
     const now = withQ(all, q0.tag, q0.q);
-    const stats = ['res', 'flat'].filter(k => now[k] > 0);
+    const stats = ['res', 'chaos', 'flat'].filter(k => now[k] > 0);
     if (!stats.length) return { key, belt, roll: true, corrupted, stats, now };
     // A belt without the magnitudes mod: counted with it added (at 25%), and rolled by every divine.
-    const addMag = belt && !corrupted && !mods.some(m => ringStat(m.kind) === 'mag') && all.resX > 0;
+    const addMag = belt && !corrupted && !mods.some(m => ringStat(m.kind) === 'mag') && all.resX + all.chaosX > 0;
     if (addMag) {
       roll.push({ kind: 'mag:', type: 'desecrated', vals: [BELT_MAG[2]], ranges: [[BELT_MAG[0], BELT_MAG[1]]] });
       all.mag += BELT_MAG[2];
@@ -429,7 +432,7 @@
     const score = o => stats.reduce((a, k) => a + o[k] / ref[k], 0) / stats.length;
     // The catalyst that does most for resistances, and the one for flat damage (one entry when
     // they are the same): [{tag, name, o}], o the mean values with it over the tallies.
-    const mean = o => ({ res: o.reduce((a, x) => a + x.res, 0) / o.length, flat: o.reduce((a, x) => a + x.flat, 0) / o.length });
+    const mean = o => Object.fromEntries(['res', 'chaos', 'flat'].map(k => [k, o.reduce((a, x) => a + x[k], 0) / o.length]));
     const bestCats = ts => {
       const out = [];
       for (const k of stats) {
@@ -467,10 +470,11 @@
     const d = document.createElement('div');
     d.className = 'divine-ev';
     if (!r.stats.length) { d.textContent = r.belt ? 'Пояс: нет резистов' : 'Кольцо: нет резистов и флатового урона к атакам'; return d; }
-    const NAME = { res: 'резисты', flat: 'флат к атакам' };
-    const show = o => r.stats.map(k => `${NAME[k]} ${k === 'res' ? R(o[k]) + '%' : o[k].toFixed(1)}`).join(' / ');
+    const NAME = { res: 'элем. резисты', chaos: 'хаос резист', flat: 'флат к атакам' };
+    const val = (k, v) => k === 'flat' ? v.toFixed(1) : R(v) + '%';
+    const show = o => r.stats.map(k => `${NAME[k]} ${val(k, o[k])}`).join(' / ');
     const avg = o => (r.stats.reduce((a, k) => a + o[k] / r.ref[k], 0) / r.stats.length - 1) * 100;
-    const FOR = { res: 'для резистов', flat: 'для флата' };
+    const FOR = { res: 'для элем. резистов', chaos: 'для хаос резиста', flat: 'для флата' };
     // Which stat a catalyst was picked for, when there are two picks.
     const forTxt = (c, cats) => cats.length < 2 ? '' : ' ' + r.stats.filter(k => cats.every(x => x === c || x.o[k] < c.o[k] || (x.o[k] === c.o[k] && cats.indexOf(x) > cats.indexOf(c)))).map(k => FOR[k]).join(', ');
     const qTxt = (c, cats) => `кв.${RING_QUALITY}% ${esc(c.name)}${forTxt(c, cats)}: <b>${show(c.o)}</b> (${fmt(avg(c.o))})`;
@@ -484,7 +488,7 @@
     const s = r.sim, p = 1 / TARGET_TRIES;
     const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
     const go = s.T > 1;
-    const tgt = r.stats.map(k => `${NAME[k]} ≥ ${k === 'res' ? R(r.ref[k] * s.T) + '%' : (r.ref[k] * s.T).toFixed(1)}`).join(' и ');
+    const tgt = r.stats.map(k => `${NAME[k]} ≥ ${val(k, r.ref[k] * s.T)}`).join(' и ');
     d.innerHTML = head + `<br>Дивайн 1×: <b>${fmt((s.mean - 1) * 100)}</b> · ` +
       (go ? `цель${s.cats.length ? ' без заточки' : ''}: ` + (r.stats.length > 1
               ? `в среднем <b>${fmt((s.T - 1) * 100)}</b> (например ${tgt})`
