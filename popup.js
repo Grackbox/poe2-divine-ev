@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { compute, computeArmour, badge, badgeArmour, addStyle, VERSION } = window.DivineEV;
+  const { compute, computeArmour, computeRoll, badge, badgeArmour, badgeRoll, addStyle, VERSION } = window.DivineEV;
   const area = document.getElementById('item');
   const out = document.getElementById('out');
   document.getElementById('ver').textContent = VERSION;
@@ -11,13 +11,13 @@
     if (!text.trim()) return;
     try {
       const { row, mods, ranged, cls } = window.DivineEVItem.itemFromText(text);
-      const r = compute(row) || computeArmour(row);
+      const r = compute(row) || computeArmour(row) || computeRoll(row);
       if (!r) {
         out.append(Object.assign(document.createElement('div'), { className: 'err',
-          textContent: `${cls}: считаю только оружие и нательную броню` }));
+          textContent: `${cls}: считаю только оружие, броню (тело, шлем, перчатки, ботинки) и кольца` }));
         return;
       }
-      out.append(r.armour ? badgeArmour(r) : badge(r));
+      out.append(r.armour ? badgeArmour(r) : r.roll ? badgeRoll(r) : badge(r));
       const note = document.createElement('div');
       note.className = 'read';
       note.textContent = 'Прочитано модов: ' + mods.length +

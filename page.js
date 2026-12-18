@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.7';
+  const VERSION = '3.8';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -93,12 +93,14 @@
     .some(m => /^(Grants Skill|Trigger|Can have \d+ additional Crafted Modifier)/i.test(m.textContent.replace(/\s+/g, ' ').trim())) ? 1 : 0;
   // Rune sockets that can take a Perfect rune: the ones that can be made (1 or 2), more only when
   // the item comes with them; a corrupted item keeps what it has.
-  // One-handed weapons can be given 1 socket (spears checked in game), the rest 2.
-  const ONE_SOCKET = /^(Spear|One Hand (Sword|Axe|Mace)|Claw|Dagger|Flail|Sceptre|Wand)$/i;
+  // One-handed weapons, helmets, gloves and boots can be given 1 socket (spears checked in game),
+  // the rest 2. Rings take none.
+  const ONE_SOCKET = /^(Spear|One Hand (Sword|Axe|Mace)|Claw|Dagger|Flail|Sceptre|Wand|Helmets?|Gloves?|Boots?)$/i;
+  const NO_SOCKET = /^Rings?$/i;
   const freeSockets = (row, corrupted, bound) => {
     const have = row.querySelectorAll('.sockets .socket--rune').length;
     const itemClass = ((row.querySelector('.item-popup .item-property') || {}).textContent || '').trim();
-    const made = ONE_SOCKET.test(itemClass) ? 1 : 2;
+    const made = NO_SOCKET.test(itemClass) ? 0 : ONE_SOCKET.test(itemClass) ? 1 : 2;
     return Math.max(0, (corrupted ? have : Math.max(made, have)) - bound);
   };
 
@@ -270,9 +272,9 @@
   const plusD = (a, b) => { const t = zeroD(); for (const k in t) t[k] = a[k] + b[k]; return t; };
 
   function computeArmour(row) {
-    // Body armours only: boots, gloves, helmets and shields are left alone.
+    // Body armours, helmets, gloves and boots; shields are left alone.
     const itemClass = ((row.querySelector('.item-popup .item-property') || {}).textContent || '').trim();
-    if (!/^Body Armours?$/i.test(itemClass)) return null;
+    if (!/^(Body Armours?|Helmets?|Gloves?|Boots?)$/i.test(itemClass)) return null;
     const shown = {};
     row.querySelectorAll('.item-popup .item-property').forEach(p => {
       const m = p.textContent.replace(/\s+/g, ' ').trim().match(/^(Armour|Evasion Rating|Energy Shield): ([\d,]+)/);
@@ -339,6 +341,74 @@
     }
     return { armour: true, stats, now, nowR, nowQ, sim, sockets, bound, corrupted, q: qR, qTop, score };
   }
+
+  // ---------- rings: resistances and flat damage to attacks ----------
+  // res: total resistance (all elemental counts 3 times, "fire and cold" twice); flat: average added
+  // damage per attack. Other ring mods are left out.
+  function classifyRing(text) {
+    if (/^\+\d+% to (Fire|Cold|Lightning|Chaos) Resistance$/.test(text)) return 'res1';
+    if (/^\+\d+% to all Elemental Resistances$/.test(text)) return 'res3';
+    if (/^\+\d+% to \w+ and \w+ Resistances$/.test(text)) return 'res2';
+    if (/^Adds \d+ to \d+ (Physical|Fire|Cold|Lightning|Chaos) Damage to Attacks$/.test(text)) return 'flat';
+    return null;
+  }
+  const ringStat = kind => kind === 'flat' ? 'flat' : 'res';
+  const ringValue = (kind, v) => { const t = v.reduce((a, b) => a + b, 0); return kind === 'flat' ? t / 2 : t * +kind.slice(3); };
+  const RING_FIXED = new Set(['fractured', 'rune', 'implicit', 'enchant']);
+  function computeRoll(row) {
+    const itemClass = ((row.querySelector('.item-popup .item-property') || {}).textContent || '').trim();
+    if (!/^Rings?$/i.test(itemClass)) return null;
+    const corrupted = isCorrupted(row);
+    const fixed = { res: 0, flat: 0 }, cur = { res: 0, flat: 0 }, roll = [];
+    for (const m of readMods(row, classifyRing)) {
+      const st = ringStat(m.kind), v = ringValue(m.kind, m.vals);
+      if (!corrupted && !RING_FIXED.has(m.type) && m.ranges.length) { cur[st] += v; roll.push(m); }
+      else fixed[st] += v;
+    }
+    const now = { res: fixed.res + cur.res, flat: fixed.flat + cur.flat };
+    const stats = ['res', 'flat'].filter(k => now[k] > 0);
+    if (!stats.length) return { roll: true, corrupted, stats, now };
+    if (!roll.length) return { roll: true, corrupted, stats, now, sim: null };
+    const score = o => stats.reduce((a, k) => a + o[k] / now[k], 0) / stats.length;
+    const xs = new Float64Array(SAMPLES), vals = [];
+    for (let s = 0; s < SAMPLES; s++) {
+      const o = { res: fixed.res, flat: fixed.flat };
+      for (const m of roll) o[ringStat(m.kind)] += ringValue(m.kind, m.ranges.map(([lo, hi]) => rint(lo, hi)));
+      vals.push(o); xs[s] = score(o);
+    }
+    const T = quantile(xs, 1 - 1 / TARGET_TRIES);
+    const end = { res: 0, flat: 0 }, best = { res: fixed.res, flat: fixed.flat };
+    let n = 0;
+    for (let s = 0; s < SAMPLES; s++) if (xs[s] >= T) { n++; end.res += vals[s].res; end.flat += vals[s].flat; }
+    end.res /= n; end.flat /= n;
+    for (const m of roll) best[ringStat(m.kind)] += ringValue(m.kind, m.ranges.map(r => r[1]));
+    return { roll: true, corrupted, stats, now, sim: { T, end, best, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES } };
+  }
+
+  function badgeRoll(r) {
+    const d = document.createElement('div');
+    d.className = 'divine-ev';
+    if (!r.stats.length) { d.textContent = 'Кольцо: нет резистов и флатового урона к атакам'; return d; }
+    const NAME = { res: 'резисты', flat: 'флат к атакам' };
+    const show = o => r.stats.map(k => `${NAME[k]} ${k === 'res' ? R(o[k]) + '%' : o[k].toFixed(1)}`).join(' / ');
+    const avg = o => (r.stats.reduce((a, k) => a + o[k] / r.now[k], 0) / r.stats.length - 1) * 100;
+    const head = `<b>${show(r.now)}</b>`;
+    if (r.corrupted) { d.innerHTML = head + ' · <b>коррапт</b>: дивайнить нельзя'; return d; }
+    if (!r.sim) { d.innerHTML = head + ' · дивайну нечего роллить'; return d; }
+    const s = r.sim, p = 1 / TARGET_TRIES;
+    const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
+    const go = s.T > 1;
+    const many = r.stats.length > 1 ? 'в среднем ' : '';
+    d.innerHTML = head + `<br>Дивайн 1×: <b>${fmt((s.mean - 1) * 100)}</b> · ` +
+      (go ? `цель: ${many}<b>${fmt((s.T - 1) * 100)}</b> — дошёл, дальше не роллить · ` +
+            `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${show(s.end)}</b> (${fmt(avg(s.end))})`
+          : `<b>дивайнить не стоит</b>: уже выше цели`) +
+      ` · <span style="opacity:.75">потолок ${show(s.best)}</span>`;
+    if (go && avg(s.end) >= GOOD) d.classList.add('good');
+    else if (!go) d.classList.add('bad');
+    return d;
+  }
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function badgeArmour(r) {
     const d = document.createElement('div');
@@ -415,13 +485,13 @@
     if (have && have.dataset.for === id) return;
     let r = cache.get(id);
     if (!r) {
-      try { r = compute(row) || computeArmour(row); } catch (e) { console.warn(TAG, e); r = { error: String(e && e.message || e) }; }
+      try { r = compute(row) || computeArmour(row) || computeRoll(row); } catch (e) { console.warn(TAG, e); r = { error: String(e && e.message || e) }; }
       if (!r) return;
       cache.set(id, r);
     }
     if (have) have.remove();
     let b;
-    try { b = r.armour ? badgeArmour(r) : badge(r); }
+    try { b = r.armour ? badgeArmour(r) : r.roll ? badgeRoll(r) : badge(r); }
     catch (e) {
       console.warn(TAG, e);
       b = document.createElement('div');
@@ -450,7 +520,7 @@
     document.querySelectorAll('div.row[data-id]').forEach(row => { try { paint(row); } catch (e) { console.warn(TAG, e); } });
   };
   // The popup (an item pasted from the game) uses the same reading and badges.
-  window.DivineEV = { compute, computeArmour, badge, badgeArmour, addStyle, VERSION };
+  window.DivineEV = { compute, computeArmour, computeRoll, badge, badgeArmour, badgeRoll, addStyle, VERSION };
   if (/(^|\.)pathofexile2?\.com$/.test(location.hostname))
     new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(scan); } })
       .observe(document.documentElement, { childList: true, subtree: true });

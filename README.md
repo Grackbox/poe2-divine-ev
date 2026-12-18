@@ -2,8 +2,9 @@
 
 A Chromium extension (Chrome, Vivaldi, Edge) for the Path of Exile 2 trade site
 (`pathofexile2.com/trade`). Under every weapon listing it shows what Divine Orbs can do
-to the weapon's total DPS (physical + elemental + chaos), and under every body armour what
-they can do to its armour, evasion and energy shield, so you can spot badly rolled items
+to the weapon's total DPS (physical + elemental + chaos), under every body armour, helmet, pair of
+gloves or boots what they can do to its armour, evasion and energy shield, and under every
+ring what they can do to its resistances and flat damage to attacks, so you can spot badly rolled items
 worth buying and divining.
 
 The text it adds to the page is in Russian.
@@ -53,6 +54,13 @@ only swaps the runes in the sockets they already have.
 
 Green: the average result is at least 5% above the DPS with Perfect runes. Red: the weapon
 is already at or above the target.
+
+## Armour and rings
+
+Body armours, helmets, gloves and boots of any base (armour, evasion, energy shield and hybrids)
+get the same figures for their defences. Body armours can be given 2 rune sockets; helmets,
+gloves and boots 1. Rings count only their total resistance (all elemental resistances count
+three times) and flat damage added to attacks; implicit mods do not reroll.
 
 ## Items from the game
 
