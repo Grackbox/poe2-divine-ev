@@ -6,10 +6,10 @@
   const WEAPONS = ['Two Hand Sword', 'Two Hand Axe', 'Two Hand Mace', 'Quarterstaff', 'Spear', 'Bow', 'Crossbow',
     'Talisman', 'One Hand Sword', 'One Hand Axe', 'One Hand Mace', 'Claw', 'Dagger', 'Flail', 'Trap'];
   const TREE = [
-    { key: 'w', label: 'Оружие', kids: WEAPONS.map(w => ({ key: 'w:' + w.toLowerCase(), label: w })) },
-    { key: 'a', label: 'Броня', kids: [['body', 'Нательная'], ['helmet', 'Шлемы'], ['gloves', 'Перчатки'], ['boots', 'Ботинки']]
+    { key: 'w', label: 'Weapons', kids: WEAPONS.map(w => ({ key: 'w:' + w.toLowerCase(), label: w })) },
+    { key: 'a', label: 'Armour', kids: [['body', 'Body Armours'], ['helmet', 'Helmets'], ['gloves', 'Gloves'], ['boots', 'Boots']]
       .map(([k, l]) => ({ key: 'a:' + k, label: l, kids: BASES.map(([b, bl]) => ({ key: `a:${k}:${b}`, label: bl })) })) },
-    { key: 'ring', label: 'Кольца' },
+    { key: 'ring', label: 'Rings' },
   ];
   const leaves = n => n.kids ? n.kids.flatMap(leaves) : [n.key];
   let off = new Set();
