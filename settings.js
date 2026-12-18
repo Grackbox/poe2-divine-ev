@@ -4,7 +4,7 @@
   'use strict';
   const BASES = [['ar', 'AR'], ['ev', 'EV'], ['es', 'ES'], ['ar-ev', 'AR/EV'], ['ar-es', 'AR/ES'], ['ev-es', 'EV/ES']];
   const WEAPONS = ['Two Hand Sword', 'Two Hand Axe', 'Two Hand Mace', 'Quarterstaff', 'Spear', 'Bow', 'Crossbow',
-    'Talisman', 'One Hand Sword', 'One Hand Axe', 'One Hand Mace', 'Claw', 'Dagger', 'Flail'];
+    'Talisman', 'One Hand Sword', 'One Hand Axe', 'One Hand Mace', 'Claw', 'Dagger', 'Flail', 'Trap'];
   const TREE = [
     { key: 'w', label: 'Оружие', kids: WEAPONS.map(w => ({ key: 'w:' + w.toLowerCase(), label: w })) },
     { key: 'a', label: 'Броня', kids: [['body', 'Нательная'], ['helmet', 'Шлемы'], ['gloves', 'Перчатки'], ['boots', 'Ботинки']]
