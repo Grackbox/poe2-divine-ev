@@ -1,0 +1,66 @@
+// "Where to show on the trade site": item kinds as a tree of checkboxes. Unticked leaf keys are
+// kept in chrome.storage.sync as "off"; page.js hides those badges.
+(() => {
+  'use strict';
+  const BASES = [['ar', 'AR'], ['ev', 'EV'], ['es', 'ES'], ['ar-ev', 'AR/EV'], ['ar-es', 'AR/ES'], ['ev-es', 'EV/ES']];
+  const WEAPONS = ['Two Hand Sword', 'Two Hand Axe', 'Two Hand Mace', 'Quarterstaff', 'Spear', 'Bow', 'Crossbow',
+    'Talisman', 'One Hand Sword', 'One Hand Axe', 'One Hand Mace', 'Claw', 'Dagger', 'Flail'];
+  const TREE = [
+    { key: 'w', label: 'Оружие', kids: WEAPONS.map(w => ({ key: 'w:' + w.toLowerCase(), label: w })) },
+    { key: 'a', label: 'Броня', kids: [['body', 'Нательная'], ['helmet', 'Шлемы'], ['gloves', 'Перчатки'], ['boots', 'Ботинки']]
+      .map(([k, l]) => ({ key: 'a:' + k, label: l, kids: BASES.map(([b, bl]) => ({ key: `a:${k}:${b}`, label: bl })) })) },
+    { key: 'ring', label: 'Кольца' },
+  ];
+  const leaves = n => n.kids ? n.kids.flatMap(leaves) : [n.key];
+  let off = new Set();
+  const boxes = []; // [input, node]
+
+  function update() {
+    for (const [box, n] of boxes) {
+      const l = leaves(n), k = l.filter(x => !off.has(x)).length;
+      box.checked = k === l.length;
+      box.indeterminate = k > 0 && k < l.length;
+    }
+  }
+  function build(n, parent, top) {
+    const wrap = document.createElement('div');
+    wrap.className = top ? 'grp' : 'slot';
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.addEventListener('change', () => {
+      for (const x of leaves(n)) box.checked ? off.delete(x) : off.add(x);
+      update();
+      chrome.storage.sync.set({ off: [...off] });
+    });
+    boxes.push([box, n]);
+    label.append(box, ' ' + n.label);
+    wrap.append(label);
+    if (n.kids) {
+      const kids = document.createElement('div');
+      kids.className = top ? 'sub' : 'bases';
+      // Bases sit in one row of small checkboxes under their slot.
+      for (const c of n.kids) {
+        if (c.kids) build(c, kids, false);
+        else {
+          const l = document.createElement('label'), b = document.createElement('input');
+          b.type = 'checkbox';
+          b.addEventListener('change', () => {
+            b.checked ? off.delete(c.key) : off.add(c.key);
+            update();
+            chrome.storage.sync.set({ off: [...off] });
+          });
+          boxes.push([b, c]);
+          l.append(b, n.key.startsWith('a:') ? c.label : ' ' + c.label);
+          kids.append(l);
+        }
+      }
+      wrap.append(kids);
+    }
+    parent.append(wrap);
+  }
+
+  const tree = document.getElementById('tree');
+  TREE.forEach(n => build(n, tree, true));
+  chrome.storage.sync.get({ off: [] }, v => { off = new Set(v.off); update(); });
+})();

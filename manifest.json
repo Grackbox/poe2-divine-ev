@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PoE2 Trade: Divine EV",
-  "version": "3.10",
+  "version": "3.11",
   "description": "Divine Orb expected value for weapons, armour (body, helmet, gloves, boots) and rings: under pathofexile2.com/trade listings, and for an item pasted from the game in the toolbar popup.",
   "content_scripts": [
     {
@@ -12,7 +12,6 @@
       "js": [
         "page.js"
       ],
-      "world": "MAIN",
       "run_at": "document_start"
     }
   ],
@@ -21,6 +20,7 @@
     "default_title": "Divine EV: вставь предмет из игры"
   },
   "permissions": [
-    "clipboardRead"
+    "clipboardRead",
+    "storage"
   ]
 }

@@ -73,6 +73,12 @@ press Ctrl+Alt+C (the advanced copy, which carries the tier ranges a divine roll
 the popup: it reads the clipboard by itself, or paste with Ctrl+V. The popup shows the same
 figures as the trade listings.
 
+## Choosing what to show
+
+The popup's "Где показывать на трейде" section is a tree of checkboxes: weapons by class, armour
+by slot (body, helmet, gloves, boots) and within each slot by base (AR, EV, ES, AR/EV, AR/ES,
+EV/ES), and rings. Unticked kinds get no line on the trade site; the page updates at once.
+
 ## How it works
 
 The trade site prints each mod with its tier and tier range (for example `P4 [110—134]`).

@@ -42,7 +42,7 @@
     middle.append(popup);
     row.append(middle);
     // "Two Hand Swords", "Body Armours" -> the singular the trade site shows.
-    popup.append(el('div', 'item-property', cls.replace(/s$/i, '')));
+    popup.append(el('div', 'item-property', cls.replace(/staves$/i, 'staff').replace(/s$/i, '')));
 
     const ele = [], chaos = [];
     let header = null, ranged = 0, sockets = 0;

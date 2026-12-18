@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.10';
+  const VERSION = '3.11';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -245,7 +245,7 @@
     } else if (roll.length) sim = simulate(roll, false);
     // The DPS divining starts from, on the same footing as the target.
     const start = asWhen === 'after' ? dps(cur, withRunes, qR).total : nowR.total;
-    return { now, nowR, nowQ, sim, simOther, asWhen, start, sockets, bound, addAS, corrupted, q: qR, qTop };
+    return { key: 'w:' + itemClass.toLowerCase(), now, nowR, nowQ, sim, simOther, asWhen, start, sockets, bound, addAS, corrupted, q: qR, qTop };
   }
 
   // ---------- body armour ----------
@@ -280,7 +280,7 @@
       const m = p.textContent.replace(/\s+/g, ' ').trim().match(/^(Armour|Evasion Rating|Energy Shield): ([\d,]+)/);
       if (m) shown[{ 'Armour': 'ar', 'Evasion Rating': 'ev', 'Energy Shield': 'es' }[m[1]]] = num(m[2]);
     });
-    const stats = Object.keys(shown).filter(k => shown[k] > 0);
+    const stats = ['ar', 'ev', 'es'].filter(k => shown[k] > 0);
     if (!stats.length) return null; // not armour, or not rendered yet
     const q = num(propValue(row, 'quality') || '0') || 0;
     const corrupted = isCorrupted(row);
@@ -339,7 +339,8 @@
       for (const m of roll) addD(top, m.kind, m.ranges.map(r => r[1]));
       sim = { T, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR) };
     }
-    return { armour: true, stats, now, nowR, nowQ, sim, sockets, bound, corrupted, q: qR, qTop, score };
+    const slot = /^Body/i.test(itemClass) ? 'body' : /^Helmet/i.test(itemClass) ? 'helmet' : /^Glove/i.test(itemClass) ? 'gloves' : 'boots';
+    return { key: `a:${slot}:${stats.join('-')}`, armour: true, stats, now, nowR, nowQ, sim, sockets, bound, corrupted, q: qR, qTop, score };
   }
 
   // ---------- rings: resistances and flat damage to attacks ----------
@@ -404,7 +405,7 @@
     }
     const now = withQ(all, q0.tag, q0.q);
     const stats = ['res', 'flat'].filter(k => now[k] > 0);
-    if (!stats.length) return { roll: true, corrupted, stats, now };
+    if (!stats.length) return { key: 'ring', roll: true, corrupted, stats, now };
     const score = o => stats.reduce((a, k) => a + o[k] / now[k], 0) / stats.length;
     // The catalyst that does most for resistances, and the one for flat damage (one entry when
     // they are the same): [{tag, name, o}], o the mean values with it over the tallies.
@@ -423,7 +424,7 @@
     };
     // Corrupted rings keep their quality.
     const nowCats = corrupted ? [] : bestCats([all]);
-    if (!roll.length) return { roll: true, corrupted, stats, now, nowCats, sim: null };
+    if (!roll.length) return { key: 'ring', roll: true, corrupted, stats, now, nowCats, sim: null };
 
     const xs = new Float64Array(SAMPLES), ts = [];
     for (let s = 0; s < SAMPLES; s++) {
@@ -440,7 +441,7 @@
     top.res = fixed.res; top.flat = fixed.flat;
     for (const g in fixed.tag) top.tag[g] = { ...fixed.tag[g] };
     for (const m of roll) put(top, m.kind, ringValue(m.kind, m.ranges.map(r => r[1])));
-    return { roll: true, corrupted, stats, now, nowCats, sim: {
+    return { key: 'ring', roll: true, corrupted, stats, now, nowCats, sim: {
       T, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, end: mean(hit.map(t => withQ(t, null, 0))), cats,
       best: cats.map(c => withQ(top, c.tag, RING_QUALITY)) } };
   }
@@ -546,6 +547,16 @@
     return d;
   }
 
+  // Item kinds switched off in the popup's settings, e.g. "w:bow", "a:body:ev-es", "ring"
+  // (a group's key switches off everything under it).
+  let off = new Set();
+  const isOff = key => !!key && [...off].some(k => key === k || key.startsWith(k + ':'));
+  const store = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync;
+  function repaint() {
+    document.querySelectorAll('div.row[data-id] .divine-ev').forEach(b => b.remove());
+    scan();
+  }
+
   function paint(row) {
     const id = row.getAttribute('data-id');
     if (!id) return;
@@ -558,6 +569,7 @@
       cache.set(id, r);
     }
     if (have) have.remove();
+    if (isOff(r.key)) return;
     let b;
     try { b = r.armour ? badgeArmour(r) : r.roll ? badgeRoll(r) : badge(r); }
     catch (e) {
@@ -582,11 +594,15 @@
   }
 
   let queued = false;
-  const scan = () => {
+  function scan() {
     queued = false;
     addStyle();
     document.querySelectorAll('div.row[data-id]').forEach(row => { try { paint(row); } catch (e) { console.warn(TAG, e); } });
-  };
+  }
+  if (store) {
+    store.get({ off: [] }, v => { off = new Set(v.off); repaint(); });
+    chrome.storage.onChanged.addListener(ch => { if (ch.off) { off = new Set(ch.off.newValue || []); repaint(); } });
+  }
   // The popup (an item pasted from the game) uses the same reading and badges.
   window.DivineEV = { compute, computeArmour, computeRoll, badge, badgeArmour, badgeRoll, addStyle, VERSION };
   if (/(^|\.)pathofexile2?\.com$/.test(location.hostname))
