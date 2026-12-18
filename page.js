@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.13';
+  const VERSION = '3.14';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -524,7 +524,7 @@
       (go ? `цель: ${many}<b>${fmt((s.T - 1) * 100)}</b> (${r.stats.length > 1 ? 'например ' : ''}${tgt}) — дошёл, дальше не роллить · ` +
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${show(s.end)}</b> (${fmt(avg(s.end, r.nowR))})`
           : `<b>дивайнить не стоит</b>: защита уже выше цели`) +
-      ` · с кв.${r.qTop}%: ~<b>${show(s.endQ)}</b> (${fmt(avg(s.endQ, r.now))} к лоту)` +
+      (r.qTop > r.q ? ` · с кв.${r.qTop}%: ~<b>${show(s.endQ)}</b> (${fmt(avg(s.endQ, r.now))} к лоту)` : '') +
       ` · <span style="opacity:.75">потолок ${show(s.best)}</span>`;
     if (go && avg(s.end, r.nowR) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
@@ -564,7 +564,7 @@
       (go ? `цель: DPS ≥ <b>${R(s.T)}</b> (${where}) — дошёл, дальше не роллить · ` +
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${R(s.end)}</b> (${fmt(pct(s.end, r.nowR.total))})`
           : `<b>дивайнить не стоит</b>: DPS уже выше цели (${R(s.T)})`) +
-      ` · с кв.${r.qTop}%: ~<b>${R(s.endQ)}</b> (${fmt(pct(s.endQ, r.now.total))} к DPS лота)` +
+      (r.qTop > r.q ? ` · с кв.${r.qTop}%: ~<b>${R(s.endQ)}</b> (${fmt(pct(s.endQ, r.now.total))} к DPS лота)` : '') +
       ` · <span style="opacity:.75">потолок ${R(s.best)}</span>`;
     if (go && pct(s.end, r.nowR.total) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');

@@ -28,6 +28,8 @@
     }
   }
 
+  // A paste replaces what is there: the popup may already hold the item it read from the clipboard.
+  area.addEventListener('paste', () => { area.value = ''; });
   area.addEventListener('input', () => show(area.value));
   // Opening the popup reads what was last copied, when it is an item.
   navigator.clipboard.readText().then(t => {

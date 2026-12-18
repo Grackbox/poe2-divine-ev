@@ -31,7 +31,10 @@
   }
 
   function itemFromText(raw) {
-    const lines = raw.replace(/\r/g, '').split('\n').map(s => s.trim());
+    // Several items pasted one after another: the last one counts.
+    const starts = [...raw.matchAll(/^Item Class:/gm)];
+    const lines = raw.slice(starts.length ? starts[starts.length - 1].index : 0)
+      .replace(/\r/g, '').split('\n').map(s => s.trim());
     const cls = (lines.find(l => /^Item Class:/i.test(l)) || '').replace(/^Item Class:\s*/i, '');
     if (!cls) throw new Error('это не предмет: нет строки «Item Class»');
 
