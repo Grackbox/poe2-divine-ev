@@ -21,6 +21,8 @@ DPS 918 → руны 20%×2, кв.20%: 918 (физ 758 / элем 160)
   in every rune socket. Every weapon can be given 2 rune sockets; a third counts only when
   the weapon already has it. A socket-bound rune (one that grants a skill, a trigger or an
   extra crafted modifier) keeps its socket. Bejewelled weapons keep their sockets as they are.
+- **+ аттакспид 12–18%**: a talisman without an attack speed mod is counted as if one
+  rolling 12–18% were added (at 15%, and rerolled by every divine).
 - **Дивайн 1×**: the average DPS change from one Divine Orb.
 - **цель**: the DPS that one divine in 7 reaches on average. Once a divine reaches it, stop.
   The line also gives the chance to reach it within 5 and within 10 divines.

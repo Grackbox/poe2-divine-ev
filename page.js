@@ -7,11 +7,12 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '2.11';
+  const VERSION = '2.12';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket
   const TOP_QUALITY = 25;
+  const ADDED_AS = [12, 18, 15]; // talisman without attack speed: range of the mod to add, and its middle
   // A Divine Orb rerolls every mod with a range except fractured ones (checked in game).
   // Runes show no range, so they stay fixed anyway.
   const FIXED = new Set(['fractured', 'rune']);
@@ -168,8 +169,16 @@
 
     // As listed, brought to 20% quality: matches the site's DPS (or its "DPS at max Quality").
     const now = dps(cur, have, Math.max(q, 20));
-    const nowR = dps(cur, withRunes, qR);     // same rolls, perfect runes
-    const nowQ = dps(cur, withRunes, TOP_QUALITY);
+    // A talisman without an attack speed mod is assumed to get one rolling 12-18% (the user's rule).
+    const talisman = /Talisman/i.test((row.querySelector('.item-popup .item-property') || {}).textContent || '');
+    const addAS = talisman && !mods.some(m => m.kind === 'as' && m.type !== 'rune');
+    let curP = cur;
+    if (addAS) {
+      roll.push({ kind: 'as', type: 'explicit', vals: [ADDED_AS[2]], ranges: [[ADDED_AS[0], ADDED_AS[1]]], tier: '', name: '', text: 'added attack speed' });
+      curP = plus(cur, Object.assign(zero(), { as: ADDED_AS[2] }));
+    }
+    const nowR = dps(curP, withRunes, qR);    // same rolls, perfect runes (and the added attack speed)
+    const nowQ = dps(curP, withRunes, TOP_QUALITY);
 
     let K = null, KQ = null, best = null, bestQ = null;
     if (roll.length) {
@@ -186,7 +195,7 @@
       best = dps(t, withRunes, qR).total;
       bestQ = dps(t, withRunes, TOP_QUALITY).total;
     }
-    return { now, nowR, nowQ, K, KQ, best, bestQ, sockets, bound, mods, roll, q: qR, xs: roll.length ? XS : null, xq: roll.length ? XQ : null };
+    return { now, nowR, nowQ, K, KQ, best, bestQ, sockets, bound, addAS, mods, roll, q: qR, xs: roll.length ? XS : null, xq: roll.length ? XQ : null };
   }
 
   const pct = (a, b) => (a / b - 1) * 100;
@@ -198,7 +207,7 @@
     const d = document.createElement('div');
     d.className = 'divine-ev';
     if (r.error) { d.textContent = `Divine EV ${VERSION}: ошибка ${r.error}`; return d; }
-    const runeTxt = (r.sockets ? `руны ${RUNE_PP}%×${r.sockets}` : 'руны как есть') + (r.bound ? ' + сокет-баунд' : '');
+    const runeTxt = (r.sockets ? `руны ${RUNE_PP}%×${r.sockets}` : 'руны как есть') + (r.bound ? ' + сокет-баунд' : '') + (r.addAS ? ` + аттакспид ${ADDED_AS[0]}–${ADDED_AS[1]}%` : '');
     const head = `<b>DPS ${R(r.now.total)}</b> → ${runeTxt}, кв.${r.q}%: <b>${R(r.nowR.total)}</b> ` +
       `<span style="opacity:.75">(физ ${R(r.nowR.phys)} / элем ${R(r.nowR.ele)})</span>`;
     if (!r.K) {
