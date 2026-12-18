@@ -75,7 +75,7 @@ figures as the trade listings.
 
 ## Choosing what to show
 
-The popup's "Где показывать на трейде" section is a tree of checkboxes: weapons by class, armour
+The popup's "Что показывать на трейде" section is a tree of checkboxes: weapons by class, armour
 by slot (body, helmet, gloves, boots) and within each slot by base (AR, EV, ES, AR/EV, AR/ES,
 EV/ES), and rings. Unticked kinds get no line on the trade site; the page updates at once.
 

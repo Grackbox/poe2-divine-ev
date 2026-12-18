@@ -1,4 +1,4 @@
-// "Where to show on the trade site": item kinds as a tree of checkboxes. Unticked leaf keys are
+// "What to show on the trade site": item kinds as a tree of checkboxes. Unticked leaf keys are
 // kept in chrome.storage.sync as "off"; page.js hides those badges.
 (() => {
   'use strict';
