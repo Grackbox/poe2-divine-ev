@@ -28,6 +28,7 @@ DPS 918 → руны 20%×2, кв.20%: 918 (физ 758 / элем+хаос 160)
   The line also gives the chance to reach it within 5 and within 10 divines.
 - **итог**: the average DPS you end with when you stop at the target.
 - **с кв.25%**: the same, with the quality raised to 25%.
+  A base with "+N% to Maximum Quality" counts 20+N% as its usual quality and 25+N% here.
 - **потолок**: every rerolled value at the top of its tier.
 
 Talismans and bows without an attack speed mod: the user adds one (12–18%). The extension compares

@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.1';
+  const VERSION = '3.2';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -98,6 +98,16 @@
     return Math.max(0, (corrupted ? have : Math.max(2, have)) - bound);
   };
 
+  // "+20% to Maximum Quality" (an implicit on some bases) raises both the usual 20% and the 25%.
+  const qualityBonus = row => [...row.querySelectorAll('.item-popup .item-mod')]
+    .reduce((a, m) => { const x = m.textContent.replace(/\s+/g, ' ').trim().match(/^\+(\d+)% to Maximum Quality$/i); return a + (x ? +x[1] : 0); }, 0);
+  // Quality to compare with the site (it shows DPS at 20%), the usual maximum, and the 25% one.
+  const qualities = (row, q, corrupted) => {
+    if (corrupted) return { qSite: q, qR: q, qTop: q };
+    const b = qualityBonus(row);
+    return { qSite: Math.max(q, 20), qR: Math.max(q, 20 + b), qTop: TOP_QUALITY + b };
+  };
+
   const rint = (a, b) => (Number.isInteger(a) && Number.isInteger(b))
     ? a + Math.floor(Math.random() * (b - a + 1)) : a + Math.random() * (b - a);
 
@@ -173,10 +183,10 @@
     const perfect = zero();
     perfect.pp = RUNE_PP * sockets;
     let withRunes = sockets ? plus(fixed, perfect) : have; // no sockets: keep what is there
-    const qR = corrupted ? q : Math.max(q, 20);
+    const { qSite, qR, qTop } = qualities(row, q, corrupted);
 
     // As listed, brought to 20% quality: matches the site's DPS (or its "DPS at max Quality").
-    const now = dps(cur, have, qR);
+    const now = dps(cur, have, qSite);
     // A talisman or bow without an attack speed mod gets one (12-18%) added by the user. Added before the
     // divines, every divine rerolls it with the rest; added after, it rolls once at the end.
     // Item class line: "Talisman", "Bow" (not "Crossbow").
@@ -188,7 +198,7 @@
     const AS = { kind: 'as', type: 'explicit', vals: [ADDED_AS[2]], ranges: [[ADDED_AS[0], ADDED_AS[1]]], tier: '', name: '', text: 'added attack speed' };
     const midAS = Object.assign(zero(), { as: ADDED_AS[2] });
     const nowR = dps(cur, addAS ? plus(withRunes, midAS) : withRunes, qR); // perfect runes (+ the added attack speed at 15%)
-    const nowQ = dps(cur, addAS ? plus(withRunes, midAS) : withRunes, TOP_QUALITY);
+    const nowQ = dps(cur, addAS ? plus(withRunes, midAS) : withRunes, qTop);
 
     // xs/xq: the DPS seen while divining (quality 20 / 25); fin/finQ: after the attack speed is
     // added at the end (same as xs/xq when nothing is added later).
@@ -199,11 +209,11 @@
         const t = zero();
         for (const m of pool) add(t, m.kind, m.ranges.map(([a, b]) => rint(a, b)));
         xs[s] = dps(t, withRunes, qR).total;
-        xq[s] = dps(t, withRunes, TOP_QUALITY).total;
+        xq[s] = dps(t, withRunes, qTop).total;
         if (asAfter) {
           const v = Object.assign(zero(), { as: rint(ADDED_AS[0], ADDED_AS[1]) });
           fin[s] = dps(plus(t, v), withRunes, qR).total;
-          finQ[s] = dps(plus(t, v), withRunes, TOP_QUALITY).total;
+          finQ[s] = dps(plus(t, v), withRunes, qTop).total;
         } else { fin[s] = xs[s]; finQ[s] = xq[s]; }
       }
       // Divine until the DPS reaches the target (one roll in TARGET_TRIES does).
@@ -229,7 +239,7 @@
     } else if (roll.length) sim = simulate(roll, false);
     // The DPS divining starts from, on the same footing as the target.
     const start = asWhen === 'after' ? dps(cur, withRunes, qR).total : nowR.total;
-    return { now, nowR, nowQ, sim, simOther, asWhen, start, sockets, bound, addAS, corrupted, q: qR };
+    return { now, nowR, nowQ, sim, simOther, asWhen, start, sockets, bound, addAS, corrupted, q: qR, qTop };
   }
 
   // ---------- body armour ----------
@@ -291,10 +301,10 @@
     const perfect = zeroD();
     perfect.iar = perfect.iev = perfect.ies = RUNE_DEF * sockets;
     const withRunes = sockets ? plusD(fixed, perfect) : have;
-    const qR = corrupted ? q : Math.max(q, 20);
-    const now = def(cur, have, qR);
+    const { qSite, qR, qTop } = qualities(row, q, corrupted);
+    const now = def(cur, have, qSite);
     const nowR = def(cur, withRunes, qR);
-    const nowQ = def(cur, withRunes, corrupted ? q : TOP_QUALITY);
+    const nowQ = def(cur, withRunes, qTop);
     // One number to divine by: the average of each defence relative to its value with Perfect runes.
     const score = o => stats.reduce((a, st) => a + o[st] / nowR[st], 0) / stats.length;
 
@@ -305,7 +315,7 @@
         const t = zeroD();
         for (const m of roll) addD(t, m.kind, m.ranges.map(([a, b]) => rint(a, b)));
         const o = def(t, withRunes, qR);
-        xs[s] = score(o); vals.push(o); valsQ.push(def(t, withRunes, TOP_QUALITY));
+        xs[s] = score(o); vals.push(o); valsQ.push(def(t, withRunes, qTop));
       }
       const T = quantile(xs, 1 - 1 / TARGET_TRIES);
       const end = {}, endQ = {};
@@ -320,7 +330,7 @@
       for (const m of roll) addD(top, m.kind, m.ranges.map(r => r[1]));
       sim = { T, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR) };
     }
-    return { armour: true, stats, now, nowR, nowQ, sim, sockets, bound, corrupted, q: qR, score };
+    return { armour: true, stats, now, nowR, nowQ, sim, sockets, bound, corrupted, q: qR, qTop, score };
   }
 
   function badgeArmour(r) {
@@ -332,7 +342,7 @@
     const head = `<b>${show(r.now)}</b> → ${runeTxt}, кв.${r.q}%: <b>${show(r.nowR)}</b>` +
       (r.stats.length > 1 ? ` <span style="opacity:.75">(в среднем ${fmt(avg(r.nowR, r.now))})</span>` : ` (${fmt(avg(r.nowR, r.now))})`);
     if (r.corrupted) { d.innerHTML = head + ' · <b>коррапт</b>: можно только заменить руны'; return d; }
-    if (!r.sim) { d.innerHTML = head + ` · дивайну нечего роллить · кв.${TOP_QUALITY}%: <b>${show(r.nowQ)}</b>`; return d; }
+    if (!r.sim) { d.innerHTML = head + ` · дивайну нечего роллить · кв.${r.qTop}%: <b>${show(r.nowQ)}</b>`; return d; }
     const s = r.sim;
     const p = 1 / TARGET_TRIES;
     const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
@@ -344,7 +354,7 @@
       (go ? `цель: ${many}<b>${fmt((s.T - 1) * 100)}</b> (${r.stats.length > 1 ? 'например ' : ''}${tgt}) — дошёл, дальше не роллить · ` +
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${show(s.end)}</b> (${fmt(avg(s.end, r.nowR))})`
           : `<b>дивайнить не стоит</b>: защита уже выше цели`) +
-      ` · с кв.${TOP_QUALITY}%: ~<b>${show(s.endQ)}</b> (${fmt(avg(s.endQ, r.now))} к лоту)` +
+      ` · с кв.${r.qTop}%: ~<b>${show(s.endQ)}</b> (${fmt(avg(s.endQ, r.now))} к лоту)` +
       ` · <span style="opacity:.75">потолок ${show(s.best)}</span>`;
     if (go && avg(s.end, r.nowR) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
@@ -365,7 +375,7 @@
       `<span style="opacity:.75">(физ ${R(r.nowR.phys)} / элем+хаос ${R(r.nowR.ele)})</span>`;
     if (r.corrupted) { d.innerHTML = head + ' · <b>коррапт</b>: можно только заменить руны'; return d; }
     if (!r.sim) {
-      d.innerHTML = head + ` · дивайну нечего роллить · кв.${TOP_QUALITY}%: <b>${R(r.nowQ.total)}</b>`;
+      d.innerHTML = head + ` · дивайну нечего роллить · кв.${r.qTop}%: <b>${R(r.nowQ.total)}</b>`;
       return d;
     }
     const s = r.sim;
@@ -384,7 +394,7 @@
       (go ? `цель: DPS ≥ <b>${R(s.T)}</b> (${where}) — дошёл, дальше не роллить · ` +
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${R(s.end)}</b> (${fmt(pct(s.end, r.nowR.total))})`
           : `<b>дивайнить не стоит</b>: DPS уже выше цели (${R(s.T)})`) +
-      ` · с кв.${TOP_QUALITY}%: ~<b>${R(s.endQ)}</b> (${fmt(pct(s.endQ, r.now.total))} к DPS лота)` +
+      ` · с кв.${r.qTop}%: ~<b>${R(s.endQ)}</b> (${fmt(pct(s.endQ, r.now.total))} к DPS лота)` +
       ` · <span style="opacity:.75">потолок ${R(s.best)}</span>`;
     if (go && pct(s.end, r.nowR.total) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
