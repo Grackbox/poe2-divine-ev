@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.2';
+  const VERSION = '3.3';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -413,7 +413,14 @@
       cache.set(id, r);
     }
     if (have) have.remove();
-    const b = r.armour ? badgeArmour(r) : badge(r);
+    let b;
+    try { b = r.armour ? badgeArmour(r) : badge(r); }
+    catch (e) {
+      console.warn(TAG, e);
+      b = document.createElement('div');
+      b.className = 'divine-ev';
+      b.textContent = `Divine EV ${VERSION}: ошибка ${e && e.message || e}`;
+    }
     b.dataset.for = id;
     (row.querySelector('.middle') || row).appendChild(b);
   }
@@ -433,7 +440,7 @@
   const scan = () => {
     queued = false;
     addStyle();
-    document.querySelectorAll('div.row[data-id]').forEach(paint);
+    document.querySelectorAll('div.row[data-id]').forEach(row => { try { paint(row); } catch (e) { console.warn(TAG, e); } });
   };
   new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(scan); } })
     .observe(document.documentElement, { childList: true, subtree: true });
