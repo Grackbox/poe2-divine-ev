@@ -7,7 +7,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '2.10';
+  const VERSION = '2.11';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket
@@ -150,8 +150,16 @@
       const phys = ((base.pmin + s.fmin) + (base.pmax + s.fmax)) / 2 * inc;
       const ele = ((base.emin + s.emin) + (base.emax + s.emax)) / 2;
       const a = base.aps * (1 + s.as / 100);
-      return { total: (phys + ele) * a, phys: phys * a, ele: ele * a };
+      return { total: (phys * kP + ele * kE) * a, phys: phys * kP * a, ele: ele * kE * a };
     };
+    // The damage on the page is rounded, so the rebuilt base can be off by a point. Scale the
+    // physical and elemental parts to the site's own DPS figures (at max quality when below it).
+    let kP = 1, kE = 1;
+    const site = f => { const el = row.querySelector(`[data-field="${f}"] .colourDefault`); return el ? num(el.textContent) : NaN; };
+    const mine = dps(cur, have, Math.max(q, 20));
+    const sp = site('pdps'), se = site('edps');
+    if (sp > 0 && mine.phys > 0 && Math.abs(sp / mine.phys - 1) < 0.02) kP = sp / mine.phys;
+    if (se > 0 && mine.ele > 0 && Math.abs(se / mine.ele - 1) < 0.02) kE = se / mine.ele;
 
     const perfect = zero();
     perfect.pp = RUNE_PP * sockets;
