@@ -7,7 +7,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '2.15';
+  const VERSION = '2.16';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket
@@ -70,7 +70,8 @@
       let ranges = [], tier = '';
       if (l) {
         tier = (l.firstChild && l.firstChild.nodeType === 3 ? l.firstChild.textContent : '').trim();
-        const d = (l.querySelector('.d') || l).textContent;
+        // One "[lo—hi]" (or "[a—b to c—d]") per mod: a line can sum two mods, e.g. "P2 + P2".
+        const d = [...l.querySelectorAll('.d')].map(e => e.textContent).join(' ');
         const re = /(\d+(?:\.\d+)?)(?:\s*[—–-]\s*(\d+(?:\.\d+)?))?/g;
         let x;
         while ((x = re.exec(d))) ranges.push([+x[1], x[2] !== undefined ? +x[2] : +x[1]]);
@@ -85,11 +86,16 @@
     ? a + Math.floor(Math.random() * (b - a + 1)) : a + Math.random() * (b - a);
 
   const zero = () => ({ pp: 0, fmin: 0, fmax: 0, emin: 0, emax: 0, as: 0 });
+  // v: the line's values, or one value per range. Several mods on one line add up; for
+  // "Adds # to #" the values alternate low, high.
   function add(t, kind, v) {
-    if (kind === 'pp') t.pp += v[0];
-    else if (kind === 'as') t.as += v[0];
-    else if (kind === 'flat') { t.fmin += v[0]; t.fmax += v[1] ?? v[0]; }
-    else { t.emin += v[0]; t.emax += v[1] ?? v[0]; }
+    let s = 0, lo = 0, hi = 0;
+    v.forEach((x, i) => { s += x; if (i % 2) hi += x; else lo += x; });
+    if (v.length === 1) hi = lo;
+    if (kind === 'pp') t.pp += s;
+    else if (kind === 'as') t.as += s;
+    else if (kind === 'flat') { t.fmin += lo; t.fmax += hi; }
+    else { t.emin += lo; t.emax += hi; }
   }
   const plus = (a, b) => { const t = zero(); for (const k in t) t[k] = a[k] + b[k]; return t; };
 
