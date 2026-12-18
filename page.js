@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.9';
+  const VERSION = '3.10';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -463,9 +463,11 @@
     const s = r.sim, p = 1 / TARGET_TRIES;
     const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
     const go = s.T > 1;
-    const many = r.stats.length > 1 ? 'в среднем ' : '';
+    const tgt = r.stats.map(k => `${NAME[k]} ≥ ${k === 'res' ? R(r.now[k] * s.T) + '%' : (r.now[k] * s.T).toFixed(1)}`).join(' и ');
     d.innerHTML = head + `<br>Дивайн 1×: <b>${fmt((s.mean - 1) * 100)}</b> · ` +
-      (go ? `цель без заточки: ${many}<b>${fmt((s.T - 1) * 100)}</b> — дошёл, дальше не роллить · ` +
+      (go ? `цель без заточки: ` + (r.stats.length > 1
+              ? `в среднем <b>${fmt((s.T - 1) * 100)}</b> (например ${tgt})`
+              : `<b>${tgt}</b> (${fmt((s.T - 1) * 100)})`) + ` — дошёл, дальше не роллить · ` +
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${show(s.end)}</b> (${fmt(avg(s.end))})`
           : `<b>дивайнить не стоит</b>: уже выше цели`) +
       `<br>После дивайнов с заточкой: ${qAll(s.cats)}` +
