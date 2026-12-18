@@ -11,8 +11,9 @@ The text it adds to the page is in Russian.
 
 ```
 DPS 918 → руны 20%×2, кв.20%: 918 (физ 758 / элем 160)
-Дивайн 1×: +2.5% · цель: DPS ≥ 967 (+5.3%, руны, кв.20%) — дошёл, дальше не роллить ·
-шанс за 5 div 54%, за 10 div 79% · с кв.25%: ≥ 1000 (+9.0% к DPS лота) · потолок 1028
+Дивайн 1×: +2.4% · цель: DPS ≥ 966 (руны, кв.20%) — дошёл, дальше не роллить ·
+шанс за 5 div 54%, за 10 div 79% · итог ~977 (+6.4%) · с кв.25%: ~1010 (+10.1% к DPS лота) ·
+потолок 1028
 ```
 
 - **DPS**: the listing's DPS at 20% quality, the same figure as the site's DPS or "DPS at
@@ -21,16 +22,21 @@ DPS 918 → руны 20%×2, кв.20%: 918 (физ 758 / элем 160)
   in every rune socket. Every weapon can be given 2 rune sockets; a third counts only when
   the weapon already has it. A socket-bound rune (one that grants a skill, a trigger or an
   extra crafted modifier) keeps its socket. Bejewelled weapons keep their sockets as they are.
-- **+ аттакспид 15%**: a talisman without an attack speed mod is counted with one added
-  at 15%, the middle of 12–18%. It is a fixed bonus: divines do not reroll it.
 - **Дивайн 1×**: the average DPS change from one Divine Orb.
 - **цель**: the DPS that one divine in 7 reaches on average. Once a divine reaches it, stop.
   The line also gives the chance to reach it within 5 and within 10 divines.
-- **с кв.25%**: the same target with the quality raised to 25%.
+- **итог**: the average DPS you end with when you stop at the target.
+- **с кв.25%**: the same, with the quality raised to 25%.
 - **потолок**: every rerolled value at the top of its tier.
 
-Green: the target is at least 5% above the DPS with Perfect runes. Red: the weapon is
-already at or above the target.
+Talismans without an attack speed mod: the user adds one (12–18%). The extension compares
+adding it before divining (every divine rerolls it with the other mods) and after (it rolls
+once at the end), and shows which ends with more DPS on average:
+`Аттакспид 12–18%: добавлять до дивайнов (+1.2% к итогу против «после»)`. With "after",
+the target is the DPS before the attack speed is added.
+
+Green: the average result is at least 5% above the DPS with Perfect runes. Red: the weapon
+is already at or above the target.
 
 ## How it works
 

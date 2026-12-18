@@ -1,13 +1,13 @@
 // PoE2 Trade: Divine EV.
 // Reads each listing as the trade site renders it (mod lines carry their stat id, value and tier
 // range, e.g. "P4 [110—134]") and shows what Divine Orbs are expected to do to the weapon's total
-// DPS (physical + elemental + chaos): one divine, and up to five stopping at the best moment.
+// DPS (physical + elemental + chaos): one divine, and the target worth divining to.
 // The projection assumes every rune socket holds a Perfect rune (+20% increased Physical Damage),
 // and shows the result once more with the quality raised to 25%.
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '2.13';
+  const VERSION = '2.14';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket
@@ -92,20 +92,6 @@
   }
   const plus = (a, b) => { const t = zero(); for (const k in t) t[k] = a[k] + b[k]; return t; };
 
-  // K[n-1]: expected DPS of a fresh roll when n divines remain, stopping optimally afterwards.
-  function stopping(xs) {
-    const K = [];
-    let k = 0;
-    for (const x of xs) k += x;
-    k /= xs.length; K.push(k);
-    for (let n = 2; n <= 5; n++) {
-      let s = 0;
-      for (const x of xs) s += Math.max(x, k);
-      k = s / xs.length; K.push(k);
-    }
-    return K;
-  }
-
   function compute(row) {
     const pd = propValue(row, 'pdamage');
     const apsS = propValue(row, 'aps');
@@ -169,30 +155,55 @@
 
     // As listed, brought to 20% quality: matches the site's DPS (or its "DPS at max Quality").
     const now = dps(cur, have, Math.max(q, 20));
-    // A talisman without an attack speed mod gets one added by the user, so count the middle of its
-    // 12-18% range as a fixed bonus: divines do not touch it.
+    // A talisman without an attack speed mod gets one (12-18%) added by the user. Added before the
+    // divines, every divine rerolls it with the rest; added after, it rolls once at the end.
     const talisman = /Talisman/i.test((row.querySelector('.item-popup .item-property') || {}).textContent || '');
     const addAS = talisman && !mods.some(m => m.kind === 'as' && m.type !== 'rune');
-    if (addAS) withRunes = plus(withRunes, Object.assign(zero(), { as: ADDED_AS[2] }));
-    const nowR = dps(cur, withRunes, qR);     // same rolls, perfect runes (and the added attack speed)
-    const nowQ = dps(cur, withRunes, TOP_QUALITY);
+    const AS = { kind: 'as', type: 'explicit', vals: [ADDED_AS[2]], ranges: [[ADDED_AS[0], ADDED_AS[1]]], tier: '', name: '', text: 'added attack speed' };
+    const midAS = Object.assign(zero(), { as: ADDED_AS[2] });
+    const nowR = dps(cur, addAS ? plus(withRunes, midAS) : withRunes, qR); // perfect runes (+ the added attack speed at 15%)
+    const nowQ = dps(cur, addAS ? plus(withRunes, midAS) : withRunes, TOP_QUALITY);
 
-    let K = null, KQ = null, best = null, bestQ = null;
-    if (roll.length) {
+    // xs/xq: the DPS seen while divining (quality 20 / 25); fin/finQ: after the attack speed is
+    // added at the end (same as xs/xq when nothing is added later).
+    function simulate(pool, asAfter) {
       const xs = new Float64Array(SAMPLES), xq = new Float64Array(SAMPLES);
+      const fin = new Float64Array(SAMPLES), finQ = new Float64Array(SAMPLES);
       for (let s = 0; s < SAMPLES; s++) {
         const t = zero();
-        for (const m of roll) add(t, m.kind, m.ranges.map(([a, b]) => rint(a, b)));
+        for (const m of pool) add(t, m.kind, m.ranges.map(([a, b]) => rint(a, b)));
         xs[s] = dps(t, withRunes, qR).total;
         xq[s] = dps(t, withRunes, TOP_QUALITY).total;
+        if (asAfter) {
+          const v = Object.assign(zero(), { as: rint(ADDED_AS[0], ADDED_AS[1]) });
+          fin[s] = dps(plus(t, v), withRunes, qR).total;
+          finQ[s] = dps(plus(t, v), withRunes, TOP_QUALITY).total;
+        } else { fin[s] = xs[s]; finQ[s] = xq[s]; }
       }
-      K = stopping(xs); KQ = stopping(xq); var XS = xs, XQ = xq;
-      const t = zero();
-      for (const m of roll) add(t, m.kind, m.ranges.map(r => r[1]));
-      best = dps(t, withRunes, qR).total;
-      bestQ = dps(t, withRunes, TOP_QUALITY).total;
+      // Divine until the DPS reaches the target (one roll in TARGET_TRIES does).
+      const T = quantile(xs, 1 - 1 / TARGET_TRIES), TQ = quantile(xq, 1 - 1 / TARGET_TRIES);
+      let e = 0, n = 0, eq = 0, nq = 0;
+      for (let s = 0; s < SAMPLES; s++) {
+        if (xs[s] >= T) { e += fin[s]; n++; }
+        if (xq[s] >= TQ) { eq += finQ[s]; nq++; }
+      }
+      const top = zero();
+      for (const m of pool) add(top, m.kind, m.ranges.map(r => r[1]));
+      if (asAfter) top.as += ADDED_AS[1];
+      return { xs, T, TQ, end: e / n, endQ: eq / nq, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES,
+        best: dps(top, withRunes, qR).total };
     }
-    return { now, nowR, nowQ, K, KQ, best, bestQ, sockets, bound, addAS, mods, roll, q: qR, xs: roll.length ? XS : null, xq: roll.length ? XQ : null };
+
+    let sim = null, simOther = null, asWhen = null;
+    if (addAS) {
+      const before = simulate(roll.concat([AS]), false);
+      const after = roll.length ? simulate(roll, true) : null;
+      if (after && after.end > before.end) { sim = after; simOther = before; asWhen = 'after'; }
+      else { sim = before; simOther = after; asWhen = 'before'; }
+    } else if (roll.length) sim = simulate(roll, false);
+    // The DPS divining starts from, on the same footing as the target.
+    const start = asWhen === 'after' ? dps(cur, withRunes, qR).total : nowR.total;
+    return { now, nowR, nowQ, sim, simOther, asWhen, start, sockets, bound, addAS, q: qR };
   }
 
   const pct = (a, b) => (a / b - 1) * 100;
@@ -207,25 +218,29 @@
     const runeTxt = (r.sockets ? `руны ${RUNE_PP}%×${r.sockets}` : 'руны как есть') + (r.bound ? ' + сокет-баунд' : '') + (r.addAS ? ` + аттакспид ${ADDED_AS[2]}%` : '');
     const head = `<b>DPS ${R(r.now.total)}</b> → ${runeTxt}, кв.${r.q}%: <b>${R(r.nowR.total)}</b> ` +
       `<span style="opacity:.75">(физ ${R(r.nowR.phys)} / элем ${R(r.nowR.ele)})</span>`;
-    if (!r.K) {
+    if (!r.sim) {
       d.innerHTML = head + ` · дивайну нечего роллить · кв.${TOP_QUALITY}%: <b>${R(r.nowQ.total)}</b>`;
       return d;
     }
-    const one = pct(r.K[0], r.nowR.total);
-    // Target: the DPS one roll in TARGET_TRIES reaches, i.e. ~7 divines on average to hit it.
-    const T = quantile(r.xs, 1 - 1 / TARGET_TRIES);
-    const TQ = quantile(r.xq, 1 - 1 / TARGET_TRIES);
+    const s = r.sim;
+    const one = pct(s.mean, r.start);
     const p = 1 / TARGET_TRIES;
     const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
-    const go = T > r.nowR.total;
-    d.innerHTML = head +
+    const go = s.T > r.start;
+    let asTxt = '';
+    if (r.asWhen) {
+      const gain = r.simOther ? ` (${fmt(pct(s.end, r.simOther.end))} к итогу против «${r.asWhen === 'after' ? 'до' : 'после'}»)` : '';
+      asTxt = `<br>Аттакспид ${ADDED_AS[0]}–${ADDED_AS[1]}%: добавлять <b>${r.asWhen === 'after' ? 'после дивайнов' : 'до дивайнов'}</b>${gain}`;
+    }
+    const where = r.asWhen === 'after' ? 'без аттакспида' : 'руны, кв.' + r.q + '%';
+    d.innerHTML = head + asTxt +
       `<br>Дивайн 1×: <b>${fmt(one)}</b> · ` +
-      (go ? `цель: DPS ≥ <b>${R(T)}</b> (${fmt(pct(T, r.nowR.total))}, руны, кв.${r.q}%) — дошёл, дальше не роллить · ` +
-            `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}%`
-          : `<b>дивайнить не стоит</b>: DPS уже выше цели (${R(T)})`) +
-      ` · с кв.${TOP_QUALITY}%: ≥ <b>${R(TQ)}</b> (${fmt(pct(TQ, r.now.total))} к DPS лота)` +
-      ` · <span style="opacity:.75">потолок ${R(r.best)}</span>`;
-    if (go && pct(T, r.nowR.total) >= GOOD) d.classList.add('good');
+      (go ? `цель: DPS ≥ <b>${R(s.T)}</b> (${where}) — дошёл, дальше не роллить · ` +
+            `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${R(s.end)}</b> (${fmt(pct(s.end, r.nowR.total))})`
+          : `<b>дивайнить не стоит</b>: DPS уже выше цели (${R(s.T)})`) +
+      ` · с кв.${TOP_QUALITY}%: ~<b>${R(s.endQ)}</b> (${fmt(pct(s.endQ, r.now.total))} к DPS лота)` +
+      ` · <span style="opacity:.75">потолок ${R(s.best)}</span>`;
+    if (go && pct(s.end, r.nowR.total) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
     return d;
   }
