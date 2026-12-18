@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.5';
+  const VERSION = '3.6';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -91,11 +91,15 @@
   // A socket-bound rune (it grants a skill, a trigger or an extra crafted modifier) holds its socket.
   const boundRune = row => [...row.querySelectorAll('.item-popup .item-mod--rune')]
     .some(m => /^(Grants Skill|Trigger|Can have \d+ additional Crafted Modifier)/i.test(m.textContent.replace(/\s+/g, ' ').trim())) ? 1 : 0;
-  // Rune sockets that can take a Perfect rune: 2 can always be made, a third only comes with the
-  // item; a corrupted item keeps what it has.
+  // Rune sockets that can take a Perfect rune: the ones that can be made (1 or 2), more only when
+  // the item comes with them; a corrupted item keeps what it has.
+  // One-handed weapons can be given 1 socket (spears checked in game), the rest 2.
+  const ONE_SOCKET = /^(Spear|One Hand (Sword|Axe|Mace)|Claw|Dagger|Flail|Sceptre|Wand)$/i;
   const freeSockets = (row, corrupted, bound) => {
     const have = row.querySelectorAll('.sockets .socket--rune').length;
-    return Math.max(0, (corrupted ? have : Math.max(2, have)) - bound);
+    const itemClass = ((row.querySelector('.item-popup .item-property') || {}).textContent || '').trim();
+    const made = ONE_SOCKET.test(itemClass) ? 1 : 2;
+    return Math.max(0, (corrupted ? have : Math.max(made, have)) - bound);
   };
 
   // "+20% to Maximum Quality" (an implicit on some bases) raises both the usual 20% and the 25%.
