@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PoE2 Trade: Divine EV",
-  "version": "2.12",
+  "version": "2.13",
   "description": "Shows the expected physical DPS gain from 1 and 5 Divine Orbs on weapons in pathofexile2.com/trade results.",
   "content_scripts": [
     {
