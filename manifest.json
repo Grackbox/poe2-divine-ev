@@ -1,14 +1,26 @@
 {
   "manifest_version": 3,
   "name": "PoE2 Trade: Divine EV",
-  "version": "3.6",
-  "description": "Shows the expected physical DPS gain from 1 and 5 Divine Orbs on weapons in pathofexile2.com/trade results.",
+  "version": "3.7",
+  "description": "Divine Orb expected value for weapons and body armours: under pathofexile2.com/trade listings, and for an item pasted from the game in the toolbar popup.",
   "content_scripts": [
     {
-      "matches": ["https://pathofexile2.com/trade*", "https://www.pathofexile.com/trade2*"],
-      "js": ["page.js"],
+      "matches": [
+        "https://pathofexile2.com/trade*",
+        "https://www.pathofexile.com/trade2*"
+      ],
+      "js": [
+        "page.js"
+      ],
       "world": "MAIN",
       "run_at": "document_start"
     }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Divine EV: вставь предмет из игры"
+  },
+  "permissions": [
+    "clipboardRead"
   ]
 }

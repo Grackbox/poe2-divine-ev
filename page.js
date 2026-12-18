@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.6';
+  const VERSION = '3.7';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -449,8 +449,11 @@
     addStyle();
     document.querySelectorAll('div.row[data-id]').forEach(row => { try { paint(row); } catch (e) { console.warn(TAG, e); } });
   };
-  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(scan); } })
-    .observe(document.documentElement, { childList: true, subtree: true });
+  // The popup (an item pasted from the game) uses the same reading and badges.
+  window.DivineEV = { compute, computeArmour, badge, badgeArmour, addStyle, VERSION };
+  if (/(^|\.)pathofexile2?\.com$/.test(location.hostname))
+    new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(scan); } })
+      .observe(document.documentElement, { childList: true, subtree: true });
 
   console.log(TAG, 'loaded', VERSION);
 })();

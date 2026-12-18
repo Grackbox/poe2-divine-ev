@@ -54,6 +54,13 @@ only swaps the runes in the sockets they already have.
 Green: the average result is at least 5% above the DPS with Perfect runes. Red: the weapon
 is already at or above the target.
 
+## Items from the game
+
+Click the extension's toolbar icon to check an item you own. In the game, hover the item and
+press Ctrl+Alt+C (the advanced copy, which carries the tier ranges a divine rolls in), then open
+the popup: it reads the clipboard by itself, or paste with Ctrl+V. The popup shows the same
+figures as the trade listings.
+
 ## How it works
 
 The trade site prints each mod with its tier and tier range (for example `P4 [110—134]`).

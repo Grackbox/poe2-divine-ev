@@ -1,0 +1,10 @@
+body { width: 640px; margin: 0; padding: 8px; background: #1a1a1f; color: #ddd; font: 12px/1.4 Verdana, sans-serif; }
+.top { margin-bottom: 6px; }
+.hint { opacity: .7; margin-left: 6px; }
+kbd { padding: 0 3px; border: 1px solid #555; border-radius: 2px; font: 11px monospace; }
+#ver { opacity: .6; }
+textarea { box-sizing: border-box; width: 100%; height: 110px; background: #111; color: #bbb; border: 1px solid #444;
+  font: 11px/1.3 Consolas, monospace; resize: vertical; }
+#out { margin-top: 6px; }
+.err { color: #e88; }
+.read { margin-top: 4px; opacity: .65; font-size: 11px; }
