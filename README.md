@@ -34,7 +34,7 @@ Talismans and bows without an attack speed mod: the user adds one (12–18%). Th
 adding it before divining (every divine rerolls it with the other mods) and after (it rolls
 once at the end), and shows which ends with more DPS on average:
 `Аттакспид 12–18%: добавлять до дивайнов (+1.2% к итогу против «после»)`. With "after",
-the target is the DPS before the attack speed is added.
+the target is the DPS before the attack speed is added. When all three suffixes are fractured there is no room for it, and none is added.
 
 Body armours get the same line for their defences:
 

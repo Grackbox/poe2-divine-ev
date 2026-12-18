@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.0';
+  const VERSION = '3.1';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -181,7 +181,10 @@
     // divines, every divine rerolls it with the rest; added after, it rolls once at the end.
     // Item class line: "Talisman", "Bow" (not "Crossbow").
     const itemClass = ((row.querySelector('.item-popup .item-property') || {}).textContent || '').trim();
-    const addAS = !corrupted && ADD_AS_CLASSES.test(itemClass) && !mods.some(m => m.kind === 'as' && m.type !== 'rune');
+    // No room for it when all three suffixes are fractured (they cannot be removed).
+    const fracturedSuffixes = [...row.querySelectorAll('.item-popup .item-mod--fractured')]
+      .filter(m => m.querySelector('span.lc.l.su') || /^S\d/.test((m.querySelector('span.lc.l') || {}).textContent || '')).length;
+    const addAS = !corrupted && fracturedSuffixes < 3 && ADD_AS_CLASSES.test(itemClass) && !mods.some(m => m.kind === 'as' && m.type !== 'rune');
     const AS = { kind: 'as', type: 'explicit', vals: [ADDED_AS[2]], ranges: [[ADDED_AS[0], ADDED_AS[1]]], tier: '', name: '', text: 'added attack speed' };
     const midAS = Object.assign(zero(), { as: ADDED_AS[2] });
     const nowR = dps(cur, addAS ? plus(withRunes, midAS) : withRunes, qR); // perfect runes (+ the added attack speed at 15%)
