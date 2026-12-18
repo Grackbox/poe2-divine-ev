@@ -61,6 +61,11 @@
   }
 
   const tree = document.getElementById('tree');
+  // No storage: the extension was updated on disk but not reloaded, so the new permission is not on yet.
+  if (!(chrome.storage && chrome.storage.sync)) {
+    tree.textContent = 'Настройкам нужен перезапуск расширения: нажми ↻ у Divine EV на странице расширений.';
+    return;
+  }
   TREE.forEach(n => build(n, tree, true));
   chrome.storage.sync.get({ off: [] }, v => { off = new Set(v.off); update(); });
 })();
