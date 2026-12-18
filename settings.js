@@ -10,6 +10,7 @@
     { key: 'a', label: 'Armour', kids: [['body', 'Body Armours'], ['helmet', 'Helmets'], ['gloves', 'Gloves'], ['boots', 'Boots']]
       .map(([k, l]) => ({ key: 'a:' + k, label: l, kids: BASES.map(([b, bl]) => ({ key: `a:${k}:${b}`, label: bl })) })) },
     { key: 'ring', label: 'Rings' },
+    { key: 'belt', label: 'Belts' },
   ];
   const leaves = n => n.kids ? n.kids.flatMap(leaves) : [n.key];
   let off = new Set();

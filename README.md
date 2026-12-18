@@ -66,6 +66,10 @@ flat damage (Xoph's raises fire resistance, all elemental resistances, fire and 
 and fire damage to attacks, and so on). Quality already on the ring is taken off the shown values
 first.
 
+Belts count their resistances. A belt without "#% increased Explicit Resistance Modifier
+magnitudes" is counted with it added (a 20-30% desecrated mod, 25% shown, rerolled by every divine);
+it raises every explicit resistance mod, chaos included, and not implicits.
+
 ## Items from the game
 
 Click the extension's toolbar icon to check an item you own. In the game, hover the item and
@@ -77,7 +81,7 @@ figures as the trade listings.
 
 The popup's "Что показывать на трейде" section is a tree of checkboxes: weapons by class, armour
 by slot (body, helmet, gloves, boots) and within each slot by base (AR, EV, ES, AR/EV, AR/ES,
-EV/ES), and rings. Unticked kinds get no line on the trade site; the page updates at once.
+EV/ES), rings and belts. Unticked kinds get no line on the trade site; the page updates at once.
 
 ## How it works
 

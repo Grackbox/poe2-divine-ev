@@ -14,7 +14,7 @@
       const r = compute(row) || computeArmour(row) || computeRoll(row);
       if (!r) {
         out.append(Object.assign(document.createElement('div'), { className: 'err',
-          textContent: `${cls}: считаю только оружие, броню (тело, шлем, перчатки, ботинки) и кольца` }));
+          textContent: `${cls}: считаю только оружие, броню (тело, шлем, перчатки, ботинки), кольца и пояса` }));
         return;
       }
       out.append(r.armour ? badgeArmour(r) : r.roll ? badgeRoll(r) : badge(r));
