@@ -7,11 +7,12 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '2.14';
+  const VERSION = '2.15';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket
   const TOP_QUALITY = 25;
+  const ADD_AS_CLASSES = /^(Talisman|Bow)$/i; // weapons the user adds attack speed to
   const ADDED_AS = [12, 18, 15]; // talisman without attack speed: the mod the user adds, and the value counted
   // A Divine Orb rerolls every mod with a range except fractured ones (checked in game).
   // Runes show no range, so they stay fixed anyway.
@@ -155,10 +156,11 @@
 
     // As listed, brought to 20% quality: matches the site's DPS (or its "DPS at max Quality").
     const now = dps(cur, have, Math.max(q, 20));
-    // A talisman without an attack speed mod gets one (12-18%) added by the user. Added before the
+    // A talisman or bow without an attack speed mod gets one (12-18%) added by the user. Added before the
     // divines, every divine rerolls it with the rest; added after, it rolls once at the end.
-    const talisman = /Talisman/i.test((row.querySelector('.item-popup .item-property') || {}).textContent || '');
-    const addAS = talisman && !mods.some(m => m.kind === 'as' && m.type !== 'rune');
+    // Item class line: "Talisman", "Bow" (not "Crossbow").
+    const itemClass = ((row.querySelector('.item-popup .item-property') || {}).textContent || '').trim();
+    const addAS = ADD_AS_CLASSES.test(itemClass) && !mods.some(m => m.kind === 'as' && m.type !== 'rune');
     const AS = { kind: 'as', type: 'explicit', vals: [ADDED_AS[2]], ranges: [[ADDED_AS[0], ADDED_AS[1]]], tier: '', name: '', text: 'added attack speed' };
     const midAS = Object.assign(zero(), { as: ADDED_AS[2] });
     const nowR = dps(cur, addAS ? plus(withRunes, midAS) : withRunes, qR); // perfect runes (+ the added attack speed at 15%)
