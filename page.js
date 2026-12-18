@@ -7,7 +7,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '2.9';
+  const VERSION = '2.10';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket
@@ -208,7 +208,7 @@
       `<br>Дивайн 1×: <b>${fmt(one)}</b> · ` +
       (go ? `цель: DPS ≥ <b>${R(T)}</b> (${fmt(pct(T, r.nowR.total))}, руны, кв.${r.q}%) — дошёл, дальше не роллить · ` +
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}%`
-          : `<b>не дивайнить</b>: уже не ниже цели ${R(T)}`) +
+          : `<b>дивайнить не стоит</b>: DPS уже выше цели (${R(T)})`) +
       ` · с кв.${TOP_QUALITY}%: ≥ <b>${R(TQ)}</b> (${fmt(pct(TQ, r.now.total))} к DPS лота)` +
       ` · <span style="opacity:.75">потолок ${R(r.best)}</span>`;
     if (go && pct(T, r.nowR.total) >= GOOD) d.classList.add('good');
