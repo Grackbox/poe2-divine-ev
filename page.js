@@ -2,15 +2,18 @@
 // Reads each listing as the trade site renders it (mod lines carry their stat id, value and tier
 // range, e.g. "P4 [110—134]") and shows what Divine Orbs are expected to do to the weapon's total
 // DPS (physical + elemental + chaos): one divine, and the target worth divining to.
-// The projection assumes every rune socket holds a Perfect rune (+20% increased Physical Damage),
-// and shows the result once more with the quality raised to 25%.
+// Body armours get the same for their defences (armour, evasion, energy shield).
+// The projection assumes every rune socket holds a Perfect rune (+20% increased Physical Damage on
+// weapons, +20% increased Armour, Evasion and Energy Shield on armour), and shows the result once
+// more with the quality raised to 25%. Corrupted items only get their runes swapped.
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '2.17';
+  const VERSION = '3.0';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
-  const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket
+  const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
+  const RUNE_DEF = 20;       // ... and 20% increased Armour, Evasion and Energy Shield on armour
   const TOP_QUALITY = 25;
   const ADD_AS_CLASSES = /^(Talisman|Bow)$/i; // weapons the user adds attack speed to
   const ADDED_AS = [12, 18, 15]; // talisman without attack speed: the mod the user adds, and the value counted
@@ -55,7 +58,7 @@
   }
 
   // One entry per mod line: {kind, type: explicit|crafted|rune|..., vals, ranges: [[lo,hi],..], tier}
-  function readMods(row) {
+  function readMods(row, cls = classify) {
     const out = [];
     row.querySelectorAll('.item-popup .item-mod').forEach(m => {
       const type = ([...m.classList].find(c => c.startsWith('item-mod--')) || '').slice(10);
@@ -63,7 +66,7 @@
       const textEl = m.querySelector('span.s.lc');
       if (!textEl) return;
       const text = textEl.textContent.replace(/\s+/g, ' ').trim();
-      const kind = classify(text);
+      const kind = cls(text);
       if (!kind) return;
       const vals = (text.match(/\d+(?:\.\d+)?/g) || []).map(Number);
       const l = m.querySelector('span.lc.l');
@@ -81,6 +84,19 @@
     });
     return out;
   }
+
+  // A corrupted item cannot be divined, qualitied or given sockets: only its runes can be swapped.
+  const isCorrupted = row => [...row.querySelectorAll('.item-popup *')]
+    .some(e => !e.childElementCount && e.textContent.trim() === 'Corrupted');
+  // A socket-bound rune (it grants a skill, a trigger or an extra crafted modifier) holds its socket.
+  const boundRune = row => [...row.querySelectorAll('.item-popup .item-mod--rune')]
+    .some(m => /^(Grants Skill|Trigger|Can have \d+ additional Crafted Modifier)/i.test(m.textContent.replace(/\s+/g, ' ').trim())) ? 1 : 0;
+  // Rune sockets that can take a Perfect rune: 2 can always be made, a third only comes with the
+  // item; a corrupted item keeps what it has.
+  const freeSockets = (row, corrupted, bound) => {
+    const have = row.querySelectorAll('.sockets .socket--rune').length;
+    return Math.max(0, (corrupted ? have : Math.max(2, have)) - bound);
+  };
 
   const rint = (a, b) => (Number.isInteger(a) && Number.isInteger(b))
     ? a + Math.floor(Math.random() * (b - a + 1)) : a + Math.random() * (b - a);
@@ -113,16 +129,15 @@
       .some(m => /^Bejewell?ed\b/i.test(m.textContent.trim()));
     // A socket-bound rune (it grants a skill, a trigger or an extra crafted modifier) holds its
     // socket; the other sockets still take Perfect runes. Its own lines carry no damage stats.
-    const bound = [...row.querySelectorAll('.item-popup .item-mod--rune')]
-      .some(m => /^(Grants Skill|Trigger|Can have \d+ additional Crafted Modifier)/i.test(m.textContent.replace(/\s+/g, ' ').trim())) ? 1 : 0;
-    // Any weapon can be given 2 rune sockets; a third only comes with the item.
-    const sockets = bejewelled ? 0 : Math.max(2, row.querySelectorAll('.sockets .socket--rune').length) - bound;
+    const bound = boundRune(row);
+    const corrupted = isCorrupted(row);
+    const sockets = bejewelled ? 0 : freeSockets(row, corrupted, bound);
     const mods = readMods(row);
 
     const fixed = zero(), runes = zero(), cur = zero();
     const roll = [];
     for (const m of mods) {
-      const re = !FIXED.has(m.type) && m.ranges.length >= (m.kind === 'flat' || m.kind === 'ele' ? 2 : 1);
+      const re = !corrupted && !FIXED.has(m.type) && m.ranges.length >= (m.kind === 'flat' || m.kind === 'ele' ? 2 : 1);
       add(re ? cur : m.type === 'rune' ? runes : fixed, m.kind, m.vals);
       if (re) roll.push(m);
     }
@@ -158,15 +173,15 @@
     const perfect = zero();
     perfect.pp = RUNE_PP * sockets;
     let withRunes = sockets ? plus(fixed, perfect) : have; // no sockets: keep what is there
-    const qR = Math.max(q, 20);
+    const qR = corrupted ? q : Math.max(q, 20);
 
     // As listed, brought to 20% quality: matches the site's DPS (or its "DPS at max Quality").
-    const now = dps(cur, have, Math.max(q, 20));
+    const now = dps(cur, have, qR);
     // A talisman or bow without an attack speed mod gets one (12-18%) added by the user. Added before the
     // divines, every divine rerolls it with the rest; added after, it rolls once at the end.
     // Item class line: "Talisman", "Bow" (not "Crossbow").
     const itemClass = ((row.querySelector('.item-popup .item-property') || {}).textContent || '').trim();
-    const addAS = ADD_AS_CLASSES.test(itemClass) && !mods.some(m => m.kind === 'as' && m.type !== 'rune');
+    const addAS = !corrupted && ADD_AS_CLASSES.test(itemClass) && !mods.some(m => m.kind === 'as' && m.type !== 'rune');
     const AS = { kind: 'as', type: 'explicit', vals: [ADDED_AS[2]], ranges: [[ADDED_AS[0], ADDED_AS[1]]], tier: '', name: '', text: 'added attack speed' };
     const midAS = Object.assign(zero(), { as: ADDED_AS[2] });
     const nowR = dps(cur, addAS ? plus(withRunes, midAS) : withRunes, qR); // perfect runes (+ the added attack speed at 15%)
@@ -211,7 +226,126 @@
     } else if (roll.length) sim = simulate(roll, false);
     // The DPS divining starts from, on the same footing as the target.
     const start = asWhen === 'after' ? dps(cur, withRunes, qR).total : nowR.total;
-    return { now, nowR, nowQ, sim, simOther, asWhen, start, sockets, bound, addAS, q: qR };
+    return { now, nowR, nowQ, sim, simOther, asWhen, start, sockets, bound, addAS, corrupted, q: qR };
+  }
+
+  // ---------- body armour ----------
+  const DEFS = { ar: 'Armour', ev: 'Evasion Rating', es: 'Energy Shield' };
+  const SHORT = { ar: 'AR', ev: 'EV', es: 'ES' };
+  const INC = {
+    'Armour': 'ar', 'Evasion Rating': 'ev', 'Energy Shield': 'es', 'Armour and Evasion': 'ar,ev',
+    'Armour and Energy Shield': 'ar,es', 'Evasion and Energy Shield': 'ev,es',
+    'Armour, Evasion and Energy Shield': 'ar,ev,es',
+  };
+  // kind "f:ar" adds flat armour; "i:ev,es" is % increased evasion and energy shield.
+  function classifyDef(text) {
+    let m;
+    if ((m = text.match(/^\+\d+ to (Armour|Evasion Rating|maximum Energy Shield)$/))) return 'f:' + { 'Armour': 'ar', 'Evasion Rating': 'ev', 'maximum Energy Shield': 'es' }[m[1]];
+    if ((m = text.match(/^\d+% increased (.+)$/)) && INC[m[1]]) return 'i:' + INC[m[1]];
+    return null;
+  }
+  const zeroD = () => ({ far: 0, fev: 0, fes: 0, iar: 0, iev: 0, ies: 0 });
+  function addD(t, kind, v) {
+    const s = v.reduce((a, b) => a + b, 0);
+    const [k, list] = kind.split(':');
+    for (const st of list.split(',')) t[k + st] += s;
+  }
+  const plusD = (a, b) => { const t = zeroD(); for (const k in t) t[k] = a[k] + b[k]; return t; };
+
+  function computeArmour(row) {
+    const shown = {};
+    row.querySelectorAll('.item-popup .item-property').forEach(p => {
+      const m = p.textContent.replace(/\s+/g, ' ').trim().match(/^(Armour|Evasion Rating|Energy Shield): ([\d,]+)/);
+      if (m) shown[{ 'Armour': 'ar', 'Evasion Rating': 'ev', 'Energy Shield': 'es' }[m[1]]] = num(m[2]);
+    });
+    const stats = Object.keys(shown).filter(k => shown[k] > 0);
+    if (!stats.length) return null; // not armour, or not rendered yet
+    const q = num(propValue(row, 'quality') || '0') || 0;
+    const corrupted = isCorrupted(row);
+    const bound = boundRune(row);
+    const sockets = freeSockets(row, corrupted, bound);
+    const mods = readMods(row, classifyDef);
+
+    const fixed = zeroD(), runes = zeroD(), cur = zeroD();
+    const roll = [];
+    for (const m of mods) {
+      const re = !corrupted && !FIXED.has(m.type) && m.ranges.length >= 1;
+      addD(re ? cur : m.type === 'rune' ? runes : fixed, m.kind, m.vals);
+      if (re) roll.push(m);
+    }
+    const have = plusD(fixed, runes);
+    // Quality is taken to multiply defences on its own, as it does weapon damage.
+    const base = {};
+    for (const st of stats) {
+      const s = plusD(cur, have);
+      base[st] = shown[st] / ((1 + s['i' + st] / 100) * (1 + q / 100)) - s['f' + st];
+    }
+    const def = (t, extra, qq) => {
+      const s = plusD(t, extra), o = {};
+      for (const st of stats) o[st] = (base[st] + s['f' + st]) * (1 + s['i' + st] / 100) * (1 + qq / 100);
+      return o;
+    };
+    const perfect = zeroD();
+    perfect.iar = perfect.iev = perfect.ies = RUNE_DEF * sockets;
+    const withRunes = sockets ? plusD(fixed, perfect) : have;
+    const qR = corrupted ? q : Math.max(q, 20);
+    const now = def(cur, have, qR);
+    const nowR = def(cur, withRunes, qR);
+    const nowQ = def(cur, withRunes, corrupted ? q : TOP_QUALITY);
+    // One number to divine by: the average of each defence relative to its value with Perfect runes.
+    const score = o => stats.reduce((a, st) => a + o[st] / nowR[st], 0) / stats.length;
+
+    let sim = null;
+    if (roll.length) {
+      const xs = new Float64Array(SAMPLES), vals = [], valsQ = [];
+      for (let s = 0; s < SAMPLES; s++) {
+        const t = zeroD();
+        for (const m of roll) addD(t, m.kind, m.ranges.map(([a, b]) => rint(a, b)));
+        const o = def(t, withRunes, qR);
+        xs[s] = score(o); vals.push(o); valsQ.push(def(t, withRunes, TOP_QUALITY));
+      }
+      const T = quantile(xs, 1 - 1 / TARGET_TRIES);
+      const end = {}, endQ = {};
+      for (const st of stats) { end[st] = 0; endQ[st] = 0; }
+      let n = 0;
+      for (let s = 0; s < SAMPLES; s++) if (xs[s] >= T) {
+        n++;
+        for (const st of stats) { end[st] += vals[s][st]; endQ[st] += valsQ[s][st]; }
+      }
+      for (const st of stats) { end[st] /= n; endQ[st] /= n; }
+      const top = zeroD();
+      for (const m of roll) addD(top, m.kind, m.ranges.map(r => r[1]));
+      sim = { T, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR) };
+    }
+    return { armour: true, stats, now, nowR, nowQ, sim, sockets, bound, corrupted, q: qR, score };
+  }
+
+  function badgeArmour(r) {
+    const d = document.createElement('div');
+    d.className = 'divine-ev';
+    const show = o => r.stats.map(st => `${SHORT[st]} ${R(o[st])}`).join(' / ');
+    const avg = (o, ref) => (r.stats.reduce((a, st) => a + o[st] / ref[st], 0) / r.stats.length - 1) * 100;
+    const runeTxt = (r.sockets ? `руны ${RUNE_DEF}%×${r.sockets}` : 'руны как есть') + (r.bound ? ' + сокет-баунд' : '');
+    const head = `<b>${show(r.now)}</b> → ${runeTxt}, кв.${r.q}%: <b>${show(r.nowR)}</b>` +
+      (r.stats.length > 1 ? ` <span style="opacity:.75">(в среднем ${fmt(avg(r.nowR, r.now))})</span>` : ` (${fmt(avg(r.nowR, r.now))})`);
+    if (r.corrupted) { d.innerHTML = head + ' · <b>коррапт</b>: можно только заменить руны'; return d; }
+    if (!r.sim) { d.innerHTML = head + ` · дивайну нечего роллить · кв.${TOP_QUALITY}%: <b>${show(r.nowQ)}</b>`; return d; }
+    const s = r.sim;
+    const p = 1 / TARGET_TRIES;
+    const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
+    const go = s.T > 1;
+    const tgt = r.stats.map(st => `${SHORT[st]} ≥ ${R(r.nowR[st] * s.T)}`).join(' и ');
+    const many = r.stats.length > 1 ? 'в среднем по защитам ' : '';
+    d.innerHTML = head +
+      `<br>Дивайн 1×: <b>${fmt((s.mean - 1) * 100)}</b> · ` +
+      (go ? `цель: ${many}<b>${fmt((s.T - 1) * 100)}</b> (${r.stats.length > 1 ? 'например ' : ''}${tgt}) — дошёл, дальше не роллить · ` +
+            `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${show(s.end)}</b> (${fmt(avg(s.end, r.nowR))})`
+          : `<b>дивайнить не стоит</b>: защита уже выше цели`) +
+      ` · с кв.${TOP_QUALITY}%: ~<b>${show(s.endQ)}</b> (${fmt(avg(s.endQ, r.now))} к лоту)` +
+      ` · <span style="opacity:.75">потолок ${show(s.best)}</span>`;
+    if (go && avg(s.end, r.nowR) >= GOOD) d.classList.add('good');
+    else if (!go) d.classList.add('bad');
+    return d;
   }
 
   const pct = (a, b) => (a / b - 1) * 100;
@@ -226,6 +360,7 @@
     const runeTxt = (r.sockets ? `руны ${RUNE_PP}%×${r.sockets}` : 'руны как есть') + (r.bound ? ' + сокет-баунд' : '') + (r.addAS ? ` + аттакспид ${ADDED_AS[2]}%` : '');
     const head = `<b>DPS ${R(r.now.total)}</b> → ${runeTxt}, кв.${r.q}%: <b>${R(r.nowR.total)}</b> ` +
       `<span style="opacity:.75">(физ ${R(r.nowR.phys)} / элем+хаос ${R(r.nowR.ele)})</span>`;
+    if (r.corrupted) { d.innerHTML = head + ' · <b>коррапт</b>: можно только заменить руны'; return d; }
     if (!r.sim) {
       d.innerHTML = head + ` · дивайну нечего роллить · кв.${TOP_QUALITY}%: <b>${R(r.nowQ.total)}</b>`;
       return d;
@@ -260,12 +395,12 @@
     if (have && have.dataset.for === id) return;
     let r = cache.get(id);
     if (!r) {
-      try { r = compute(row); } catch (e) { console.warn(TAG, e); r = { error: String(e && e.message || e) }; }
+      try { r = compute(row) || computeArmour(row); } catch (e) { console.warn(TAG, e); r = { error: String(e && e.message || e) }; }
       if (!r) return;
       cache.set(id, r);
     }
     if (have) have.remove();
-    const b = badge(r);
+    const b = r.armour ? badgeArmour(r) : badge(r);
     b.dataset.for = id;
     (row.querySelector('.middle') || row).appendChild(b);
   }

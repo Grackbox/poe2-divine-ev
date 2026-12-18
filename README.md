@@ -2,8 +2,9 @@
 
 A Chromium extension (Chrome, Vivaldi, Edge) for the Path of Exile 2 trade site
 (`pathofexile2.com/trade`). Under every weapon listing it shows what Divine Orbs can do
-to the weapon's total DPS (physical + elemental + chaos), so you can spot badly rolled
-weapons worth buying and divining.
+to the weapon's total DPS (physical + elemental + chaos), and under every body armour what
+they can do to its armour, evasion and energy shield, so you can spot badly rolled items
+worth buying and divining.
 
 The text it adds to the page is in Russian.
 
@@ -34,6 +35,20 @@ adding it before divining (every divine rerolls it with the other mods) and afte
 once at the end), and shows which ends with more DPS on average:
 `Аттакспид 12–18%: добавлять до дивайнов (+1.2% к итогу против «после»)`. With "after",
 the target is the DPS before the attack speed is added.
+
+Body armours get the same line for their defences:
+
+```
+EV 1389 / ES 429 → руны 20%×2, кв.20%: EV 1410 / ES 436 (в среднем +1.5%)
+Дивайн 1×: +0.1% · цель: в среднем по защитам +2.2% (например EV ≥ 1441 и ES ≥ 445) — ...
+```
+
+A Perfect rune there is +20% increased Armour, Evasion and Energy Shield. With two defences
+the target is their average change, each relative to its own value. Quality is taken to
+multiply defences on its own, as it does weapon damage.
+
+Corrupted items cannot be divined, qualitied or given new sockets: for them the extension
+only swaps the runes in the sockets they already have.
 
 Green: the average result is at least 5% above the DPS with Perfect runes. Red: the weapon
 is already at or above the target.
