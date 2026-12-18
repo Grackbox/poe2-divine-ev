@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.3';
+  const VERSION = '3.4';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -266,6 +266,9 @@
   const plusD = (a, b) => { const t = zeroD(); for (const k in t) t[k] = a[k] + b[k]; return t; };
 
   function computeArmour(row) {
+    // Body armours only: boots, gloves, helmets and shields are left alone.
+    const itemClass = ((row.querySelector('.item-popup .item-property') || {}).textContent || '').trim();
+    if (!/^Body Armours?$/i.test(itemClass)) return null;
     const shown = {};
     row.querySelectorAll('.item-popup .item-property').forEach(p => {
       const m = p.textContent.replace(/\s+/g, ' ').trim().match(/^(Armour|Evasion Rating|Energy Shield): ([\d,]+)/);
