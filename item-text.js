@@ -53,7 +53,8 @@
       if ((m = line.match(/^\{\s*(.*?)\s*\}$/))) { header = m[1]; continue; }
       if (line === 'Corrupted') { popup.append(el('div', null, 'Corrupted')); continue; }
       if (!header) {
-        if ((m = line.match(/^Quality: \+?(\d+)%/i))) { popup.append(prop('quality', 'Quality', `+${m[1]}%`)); continue; }
+        // "Quality: +20%", or on rings and amulets "Quality (Fire Modifiers): +12%".
+        if ((m = line.match(/^(Quality(?: \([\w ]+\))?): \+?(\d+)%/i))) { popup.append(prop('quality', m[1], `+${m[2]}%`)); continue; }
         if ((m = line.match(/^Physical Damage: (\d+)-(\d+)/i))) { popup.append(prop('pdamage', 'Physical Damage', `${m[1]}-${m[2]}`)); continue; }
         if ((m = line.match(/^(?:Fire|Cold|Lightning|Elemental) Damage: (.+)/i))) { ele.push(...m[1].match(/\d+-\d+/g) || []); continue; }
         if ((m = line.match(/^Chaos Damage: (.+)/i))) { chaos.push(...m[1].match(/\d+-\d+/g) || []); continue; }

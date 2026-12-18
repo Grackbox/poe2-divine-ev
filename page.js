@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.8';
+  const VERSION = '3.9';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -343,46 +343,106 @@
   }
 
   // ---------- rings: resistances and flat damage to attacks ----------
-  // res: total resistance (all elemental counts 3 times, "fire and cold" twice); flat: average added
-  // damage per attack. Other ring mods are left out.
+  // res: the sum over elements (all elemental resistances adds to fire, cold and lightning);
+  // flat: average damage added to attacks. Other ring mods are left out.
+  // A catalyst's quality (20% at most on a ring) raises every mod with its tag: Xoph's fire
+  // (fire resistance, all elemental resistances, fire damage to attacks), and so on.
+  const CATALYSTS = [
+    ['fire', "Xoph's (огонь)"], ['cold', "Tul's (холод)"], ['lightning', "Esh's (молния)"],
+    ['chaos', "Chayula's (хаос)"], ['physical', "Uul-Netol's (физ)"], ['attack', 'Reaver (атака)'],
+  ];
+  const RING_QUALITY = 20;
   function classifyRing(text) {
-    if (/^\+\d+% to (Fire|Cold|Lightning|Chaos) Resistance$/.test(text)) return 'res1';
-    if (/^\+\d+% to all Elemental Resistances$/.test(text)) return 'res3';
-    if (/^\+\d+% to \w+ and \w+ Resistances$/.test(text)) return 'res2';
-    if (/^Adds \d+ to \d+ (Physical|Fire|Cold|Lightning|Chaos) Damage to Attacks$/.test(text)) return 'flat';
+    let m;
+    if ((m = text.match(/^\+\d+% to (Fire|Cold|Lightning|Chaos) Resistance$/))) return 'res:' + m[1].toLowerCase();
+    if (/^\+\d+% to all Elemental Resistances$/.test(text)) return 'res:fire,cold,lightning';
+    if ((m = text.match(/^\+\d+% to (Fire|Cold|Lightning) and (Fire|Cold|Lightning) Resistances$/))) return 'res:' + m[1].toLowerCase() + ',' + m[2].toLowerCase();
+    if ((m = text.match(/^Adds \d+ to \d+ (Physical|Fire|Cold|Lightning|Chaos) Damage to Attacks$/))) return 'flat:' + m[1].toLowerCase() + ',attack';
     return null;
   }
-  const ringStat = kind => kind === 'flat' ? 'flat' : 'res';
-  const ringValue = (kind, v) => { const t = v.reduce((a, b) => a + b, 0); return kind === 'flat' ? t / 2 : t * +kind.slice(3); };
+  const ringStat = kind => kind.split(':')[0];
+  const ringTags = kind => kind.split(':')[1].split(',');
+  const ringValue = (kind, v) => {
+    const t = v.reduce((a, b) => a + b, 0);
+    return ringStat(kind) === 'flat' ? t / 2 : t * ringTags(kind).length;
+  };
   const RING_FIXED = new Set(['fractured', 'rune', 'implicit', 'enchant']);
+  // Quality on the item now: its type ("Quality (Fire Modifiers): +12%") and amount.
+  function ringQuality(row) {
+    const el = propEl(row, 'quality');
+    if (!el) return { tag: null, q: 0 };
+    const t = el.textContent.replace(/\s+/g, ' ');
+    const m = t.match(/\((\w+) Modifiers\)/i);
+    return { tag: m ? m[1].toLowerCase() : null, q: num(t.split(':').slice(1).join(':')) || 0 };
+  }
   function computeRoll(row) {
     const itemClass = ((row.querySelector('.item-popup .item-property') || {}).textContent || '').trim();
     if (!/^Rings?$/i.test(itemClass)) return null;
     const corrupted = isCorrupted(row);
-    const fixed = { res: 0, flat: 0 }, cur = { res: 0, flat: 0 }, roll = [];
+    const q0 = ringQuality(row);
+    // tally: {res, flat, tag: {fire: {res, flat}, ...}} of the values before quality.
+    const tally = () => ({ res: 0, flat: 0, tag: {} });
+    const put = (t, kind, v) => {
+      const st = ringStat(kind);
+      t[st] += v;
+      for (const g of ringTags(kind)) { (t.tag[g] = t.tag[g] || { res: 0, flat: 0 })[st] += v; }
+    };
+    const withQ = (t, tag, q) => {
+      const o = { res: t.res, flat: t.flat };
+      const x = tag && t.tag[tag];
+      if (x) { o.res += x.res * q / 100; o.flat += x.flat * q / 100; }
+      return o;
+    };
+    const fixed = tally(), all = tally(), roll = [];
     for (const m of readMods(row, classifyRing)) {
-      const st = ringStat(m.kind), v = ringValue(m.kind, m.vals);
-      if (!corrupted && !RING_FIXED.has(m.type) && m.ranges.length) { cur[st] += v; roll.push(m); }
-      else fixed[st] += v;
+      // Shown values carry the quality now on the item: take it off.
+      const boost = q0.tag && ringTags(m.kind).includes(q0.tag) ? 1 + q0.q / 100 : 1;
+      const v = ringValue(m.kind, m.vals) / boost;
+      put(all, m.kind, v);
+      if (!corrupted && !RING_FIXED.has(m.type) && m.ranges.length) roll.push(m);
+      else put(fixed, m.kind, v);
     }
-    const now = { res: fixed.res + cur.res, flat: fixed.flat + cur.flat };
+    const now = withQ(all, q0.tag, q0.q);
     const stats = ['res', 'flat'].filter(k => now[k] > 0);
     if (!stats.length) return { roll: true, corrupted, stats, now };
-    if (!roll.length) return { roll: true, corrupted, stats, now, sim: null };
     const score = o => stats.reduce((a, k) => a + o[k] / now[k], 0) / stats.length;
-    const xs = new Float64Array(SAMPLES), vals = [];
+    // The catalyst that does most for resistances, and the one for flat damage (one entry when
+    // they are the same): [{tag, name, o}], o the mean values with it over the tallies.
+    const mean = o => ({ res: o.reduce((a, x) => a + x.res, 0) / o.length, flat: o.reduce((a, x) => a + x.flat, 0) / o.length });
+    const bestCats = ts => {
+      const out = [];
+      for (const k of stats) {
+        let best = null;
+        for (const [tag, name] of CATALYSTS) {
+          const o = mean(ts.map(t => withQ(t, tag, RING_QUALITY)));
+          if (!best || o[k] > best.o[k]) best = { tag, name, o };
+        }
+        if (!out.some(c => c.tag === best.tag)) out.push(best);
+      }
+      return out;
+    };
+    // Corrupted rings keep their quality.
+    const nowCats = corrupted ? [] : bestCats([all]);
+    if (!roll.length) return { roll: true, corrupted, stats, now, nowCats, sim: null };
+
+    const xs = new Float64Array(SAMPLES), ts = [];
     for (let s = 0; s < SAMPLES; s++) {
-      const o = { res: fixed.res, flat: fixed.flat };
-      for (const m of roll) o[ringStat(m.kind)] += ringValue(m.kind, m.ranges.map(([lo, hi]) => rint(lo, hi)));
-      vals.push(o); xs[s] = score(o);
+      const t = tally();
+      t.res = fixed.res; t.flat = fixed.flat;
+      for (const g in fixed.tag) t.tag[g] = { ...fixed.tag[g] };
+      for (const m of roll) put(t, m.kind, ringValue(m.kind, m.ranges.map(([lo, hi]) => rint(lo, hi))));
+      ts.push(t); xs[s] = score(t);
     }
     const T = quantile(xs, 1 - 1 / TARGET_TRIES);
-    const end = { res: 0, flat: 0 }, best = { res: fixed.res, flat: fixed.flat };
-    let n = 0;
-    for (let s = 0; s < SAMPLES; s++) if (xs[s] >= T) { n++; end.res += vals[s].res; end.flat += vals[s].flat; }
-    end.res /= n; end.flat /= n;
-    for (const m of roll) best[ringStat(m.kind)] += ringValue(m.kind, m.ranges.map(r => r[1]));
-    return { roll: true, corrupted, stats, now, sim: { T, end, best, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES } };
+    const hit = ts.filter((t, s) => xs[s] >= T);
+    const cats = bestCats(hit);
+    const top = tally();
+    top.res = fixed.res; top.flat = fixed.flat;
+    for (const g in fixed.tag) top.tag[g] = { ...fixed.tag[g] };
+    for (const m of roll) put(top, m.kind, ringValue(m.kind, m.ranges.map(r => r[1])));
+    return { roll: true, corrupted, stats, now, nowCats, sim: {
+      T, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, end: mean(hit.map(t => withQ(t, null, 0))), cats,
+      best: cats.map(c => withQ(top, c.tag, RING_QUALITY)) } };
   }
 
   function badgeRoll(r) {
@@ -392,18 +452,24 @@
     const NAME = { res: 'резисты', flat: 'флат к атакам' };
     const show = o => r.stats.map(k => `${NAME[k]} ${k === 'res' ? R(o[k]) + '%' : o[k].toFixed(1)}`).join(' / ');
     const avg = o => (r.stats.reduce((a, k) => a + o[k] / r.now[k], 0) / r.stats.length - 1) * 100;
-    const head = `<b>${show(r.now)}</b>`;
-    if (r.corrupted) { d.innerHTML = head + ' · <b>коррапт</b>: дивайнить нельзя'; return d; }
+    const FOR = { res: 'для резистов', flat: 'для флата' };
+    // Which stat a catalyst was picked for, when there are two picks.
+    const forTxt = (c, cats) => cats.length < 2 ? '' : ' ' + r.stats.filter(k => cats.every(x => x === c || x.o[k] < c.o[k] || (x.o[k] === c.o[k] && cats.indexOf(x) > cats.indexOf(c)))).map(k => FOR[k]).join(', ');
+    const qTxt = (c, cats) => `кв.${RING_QUALITY}% ${esc(c.name)}${forTxt(c, cats)}: <b>${show(c.o)}</b> (${fmt(avg(c.o))})`;
+    const qAll = cats => cats.map(c => qTxt(c, cats)).join(' · или ');
+    let head = `<b>${show(r.now)}</b>` + (r.nowCats.length ? ` → ${qAll(r.nowCats)}` : '');
+    if (r.corrupted) { d.innerHTML = head + ' · <b>коррапт</b>: дивайнить и затачивать нельзя'; return d; }
     if (!r.sim) { d.innerHTML = head + ' · дивайну нечего роллить'; return d; }
     const s = r.sim, p = 1 / TARGET_TRIES;
     const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
     const go = s.T > 1;
     const many = r.stats.length > 1 ? 'в среднем ' : '';
     d.innerHTML = head + `<br>Дивайн 1×: <b>${fmt((s.mean - 1) * 100)}</b> · ` +
-      (go ? `цель: ${many}<b>${fmt((s.T - 1) * 100)}</b> — дошёл, дальше не роллить · ` +
+      (go ? `цель без заточки: ${many}<b>${fmt((s.T - 1) * 100)}</b> — дошёл, дальше не роллить · ` +
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${show(s.end)}</b> (${fmt(avg(s.end))})`
           : `<b>дивайнить не стоит</b>: уже выше цели`) +
-      ` · <span style="opacity:.75">потолок ${show(s.best)}</span>`;
+      `<br>После дивайнов с заточкой: ${qAll(s.cats)}` +
+      ` · <span style="opacity:.75">потолок ${s.best.map(show).join(' или ')}</span>`;
     if (go && avg(s.end) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
     return d;
