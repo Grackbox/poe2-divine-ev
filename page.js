@@ -9,13 +9,13 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.4';
+  const VERSION = '3.5';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
   const RUNE_DEF = 20;       // ... and 20% increased Armour, Evasion and Energy Shield on armour
   const TOP_QUALITY = 25;
-  const ADD_AS_CLASSES = /^(Talisman|Bow)$/i; // weapons the user adds attack speed to
+  const ADD_AS_CLASSES = /^(Talisman|Bow|Spear)$/i; // weapons the user adds attack speed to
   const ADDED_AS = [12, 18, 15]; // talisman without attack speed: the mod the user adds, and the value counted
   // A Divine Orb rerolls every mod with a range except fractured ones (checked in game).
   // Runes show no range, so they stay fixed anyway.
@@ -187,7 +187,7 @@
 
     // As listed, brought to 20% quality: matches the site's DPS (or its "DPS at max Quality").
     const now = dps(cur, have, qSite);
-    // A talisman or bow without an attack speed mod gets one (12-18%) added by the user. Added before the
+    // A talisman, bow or spear without an attack speed mod gets one (12-18%) added by the user. Added before the
     // divines, every divine rerolls it with the rest; added after, it rolls once at the end.
     // Item class line: "Talisman", "Bow" (not "Crossbow").
     const itemClass = ((row.querySelector('.item-popup .item-property') || {}).textContent || '').trim();

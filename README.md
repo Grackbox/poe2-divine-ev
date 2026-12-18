@@ -31,7 +31,7 @@ DPS 918 → руны 20%×2, кв.20%: 918 (физ 758 / элем+хаос 160)
   A base with "+N% to Maximum Quality" counts 20+N% as its usual quality and 25+N% here.
 - **потолок**: every rerolled value at the top of its tier.
 
-Talismans and bows without an attack speed mod: the user adds one (12–18%). The extension compares
+Talismans, bows and spears without an attack speed mod: the user adds one (12–18%). The extension compares
 adding it before divining (every divine rerolls it with the other mods) and after (it rolls
 once at the end), and shows which ends with more DPS on average:
 `Аттакспид 12–18%: добавлять до дивайнов (+1.2% к итогу против «после»)`. With "after",
