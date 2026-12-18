@@ -7,7 +7,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '2.16';
+  const VERSION = '2.17';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket
@@ -225,7 +225,7 @@
     if (r.error) { d.textContent = `Divine EV ${VERSION}: ошибка ${r.error}`; return d; }
     const runeTxt = (r.sockets ? `руны ${RUNE_PP}%×${r.sockets}` : 'руны как есть') + (r.bound ? ' + сокет-баунд' : '') + (r.addAS ? ` + аттакспид ${ADDED_AS[2]}%` : '');
     const head = `<b>DPS ${R(r.now.total)}</b> → ${runeTxt}, кв.${r.q}%: <b>${R(r.nowR.total)}</b> ` +
-      `<span style="opacity:.75">(физ ${R(r.nowR.phys)} / элем ${R(r.nowR.ele)})</span>`;
+      `<span style="opacity:.75">(физ ${R(r.nowR.phys)} / элем+хаос ${R(r.nowR.ele)})</span>`;
     if (!r.sim) {
       d.innerHTML = head + ` · дивайну нечего роллить · кв.${TOP_QUALITY}%: <b>${R(r.nowQ.total)}</b>`;
       return d;
