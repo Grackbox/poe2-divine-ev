@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.17';
+  const VERSION = '3.18';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -215,12 +215,13 @@
     // added at the end (same as xs/xq when nothing is added later).
     function simulate(pool, asAfter) {
       const xs = new Float64Array(SAMPLES), xq = new Float64Array(SAMPLES);
-      const fin = new Float64Array(SAMPLES), finQ = new Float64Array(SAMPLES);
+      const fin = new Float64Array(SAMPLES), finQ = new Float64Array(SAMPLES), xn = new Float64Array(SAMPLES);
       for (let s = 0; s < SAMPLES; s++) {
         const t = zero();
         for (const m of pool) add(t, m.kind, m.ranges.map(([a, b]) => rint(a, b)));
         xs[s] = dps(t, withRunes, qR).total;
         xq[s] = dps(t, withRunes, qTop).total;
+        xn[s] = dps(t, have, qSite).total;
         if (asAfter) {
           const v = Object.assign(zero(), { as: rint(ADDED_AS[0], ADDED_AS[1]) });
           fin[s] = dps(plus(t, v), withRunes, qR).total;
@@ -228,7 +229,7 @@
         } else { fin[s] = xs[s]; finQ[s] = xq[s]; }
       }
       // Divine until the DPS reaches the target (one roll in TARGET_TRIES does).
-      const T = quantile(xs, 1 - 1 / TARGET_TRIES), TQ = quantile(xq, 1 - 1 / TARGET_TRIES);
+      const T = quantile(xs, 1 - 1 / TARGET_TRIES), TQ = quantile(xq, 1 - 1 / TARGET_TRIES), TN = quantile(xn, 1 - 1 / TARGET_TRIES);
       let e = 0, n = 0, eq = 0, nq = 0;
       for (let s = 0; s < SAMPLES; s++) {
         if (xs[s] >= T) { e += fin[s]; n++; }
@@ -237,7 +238,7 @@
       const top = zero();
       for (const m of pool) add(top, m.kind, m.ranges.map(r => r[1]));
       if (asAfter) top.as += ADDED_AS[1];
-      return { xs, T, TQ, end: e / n, endQ: eq / nq, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES,
+      return { xs, T, TQ, TN, end: e / n, endQ: eq / nq, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES,
         best: dps(top, withRunes, qR).total, bestQ: dps(top, withRunes, qTop).total };
     }
 
@@ -250,7 +251,7 @@
     } else if (roll.length) sim = simulate(roll, false);
     // The DPS divining starts from, on the same footing as the target.
     const start = asWhen === 'after' ? dps(cur, withRunes, qR).total : nowR.total;
-    return { key: 'w:' + itemClass.toLowerCase(), now, nowR, nowQ, sim, simOther, asWhen, start, sockets, bound, addAS, corrupted, q: qR, qTop };
+    return { key: 'w:' + itemClass.toLowerCase(), now, nowR, nowQ, sim, simOther, asWhen, start, sockets, bound, addAS, corrupted, q: qR, qTop, qNow: qSite };
   }
 
   // ---------- body armour ----------
@@ -321,17 +322,20 @@
     const nowQ = def(cur, withRunes, qTop);
     // One number to divine by: the average of each defence relative to its value with Perfect runes.
     const score = o => stats.reduce((a, st) => a + o[st] / nowR[st], 0) / stats.length;
+    // The item as it is (runes as they are), on the same footing as the first figure.
+    const asIs = def(cur, have, qSite);
+    const scoreN = o => stats.reduce((a, st) => a + o[st] / asIs[st], 0) / stats.length;
 
     let sim = null;
     if (roll.length) {
-      const xs = new Float64Array(SAMPLES), vals = [], valsQ = [];
+      const xs = new Float64Array(SAMPLES), xn = new Float64Array(SAMPLES), vals = [], valsQ = [];
       for (let s = 0; s < SAMPLES; s++) {
         const t = zeroD();
         for (const m of roll) addD(t, m.kind, m.ranges.map(([a, b]) => rint(a, b)));
         const o = def(t, withRunes, qR);
-        xs[s] = score(o); vals.push(o); valsQ.push(def(t, withRunes, qTop));
+        xs[s] = score(o); xn[s] = scoreN(def(t, have, qSite)); vals.push(o); valsQ.push(def(t, withRunes, qTop));
       }
-      const T = quantile(xs, 1 - 1 / TARGET_TRIES);
+      const T = quantile(xs, 1 - 1 / TARGET_TRIES), TN = quantile(xn, 1 - 1 / TARGET_TRIES);
       const end = {}, endQ = {};
       for (const st of stats) { end[st] = 0; endQ[st] = 0; }
       let n = 0;
@@ -342,10 +346,10 @@
       for (const st of stats) { end[st] /= n; endQ[st] /= n; }
       const top = zeroD();
       for (const m of roll) addD(top, m.kind, m.ranges.map(r => r[1]));
-      sim = { T, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR), bestQ: def(top, withRunes, qTop) };
+      sim = { T, TN, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR), bestQ: def(top, withRunes, qTop) };
     }
     const slot = /^Body/i.test(itemClass) ? 'body' : /^Helmet/i.test(itemClass) ? 'helmet' : /^Glove/i.test(itemClass) ? 'gloves' : 'boots';
-    return { key: `a:${slot}:${stats.join('-')}`, armour: true, stats, now, nowR, nowQ, sim, sockets, bound, corrupted, q: qR, qTop, score };
+    return { key: `a:${slot}:${stats.join('-')}`, armour: true, stats, now, nowR, nowQ, asIs, sim, sockets, bound, corrupted, q: qR, qTop, qNow: qSite, score };
   }
 
   // ---------- rings: resistances and flat damage to attacks ----------
@@ -525,13 +529,16 @@
     const go = s.T > 1;
     const tgt = r.stats.map(st => `${SHORT[st]} ≥ ${R(r.nowR[st] * s.T)}`).join(' и ');
     const many = r.stats.length > 1 ? 'в среднем по защитам ' : '';
+    const tgtN = r.stats.map(st => `${SHORT[st]} ≥ ${R(r.asIs[st] * s.TN)}`).join(' и ');
+    const asIsTxt = tgtN !== tgt ? `<br>Дивайнишь до рун и заточки: цель для первого числа строки (руны как сейчас, кв.${r.qNow}%): <b>${tgtN}</b>` : '';
     d.innerHTML = head +
       `<br>Дивайн 1×: <b>${fmt((s.mean - 1) * 100)}</b> · ` +
       (go ? `цель: ${many}<b>${fmt((s.T - 1) * 100)}</b> (${r.stats.length > 1 ? 'например ' : ''}${tgt}) — дошёл, дальше не роллить · ` +
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${show(s.end)}</b> (${fmt(avg(s.end, r.nowR))})`
           : `<b>дивайнить не стоит</b>: защита уже выше цели`) +
       (r.qTop > r.q ? ` · с кв.${r.qTop}%: ~<b>${show(s.endQ)}</b> (${fmt(avg(s.endQ, r.now))} к лоту)` : '') +
-      ` · <span style="opacity:.75">потолок ${show(s.best)}${r.qTop > r.q ? ` (с кв.${r.qTop}%: ${show(s.bestQ)})` : ''}</span>`;
+      ` · <span style="opacity:.75">потолок ${show(s.best)}${r.qTop > r.q ? ` (с кв.${r.qTop}%: ${show(s.bestQ)})` : ''}</span>` +
+      (go ? asIsTxt : '');
     if (go && avg(s.end, r.nowR) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
     return d;
@@ -565,13 +572,16 @@
       asTxt = `<br>Аттакспид ${ADDED_AS[0]}–${ADDED_AS[1]}%: добавлять <b>${r.asWhen === 'after' ? 'после дивайнов' : 'до дивайнов'}</b>${gain}`;
     }
     const where = r.asWhen === 'after' ? 'без аттакспида' : 'руны, кв.' + r.q + '%';
+    const asIsTxt = R(s.TN) !== R(s.T)
+      ? `<br>Дивайнишь до рун и заточки: цель для первого числа строки (руны как сейчас, кв.${r.qNow}%${r.asWhen === 'before' ? ', с добавленным аттакспидом' : ''}): DPS ≥ <b>${R(s.TN)}</b>` : '';
     d.innerHTML = head + asTxt +
       `<br>Дивайн 1×: <b>${fmt(one)}</b> · ` +
       (go ? `цель: DPS ≥ <b>${R(s.T)}</b> (${where}) — дошёл, дальше не роллить · ` +
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${R(s.end)}</b> (${fmt(pct(s.end, r.nowR.total))})`
           : `<b>дивайнить не стоит</b>: DPS уже выше цели (${R(s.T)})`) +
       (r.qTop > r.q ? ` · с кв.${r.qTop}%: ~<b>${R(s.endQ)}</b> (${fmt(pct(s.endQ, r.now.total))} к DPS лота)` : '') +
-      ` · <span style="opacity:.75">потолок ${R(s.best)}${r.qTop > r.q ? ` (с кв.${r.qTop}%: ${R(s.bestQ)})` : ''}</span>`;
+      ` · <span style="opacity:.75">потолок ${R(s.best)}${r.qTop > r.q ? ` (с кв.${r.qTop}%: ${R(s.bestQ)})` : ''}</span>` +
+      (go ? asIsTxt : '');
     if (go && pct(s.end, r.nowR.total) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
     return d;
