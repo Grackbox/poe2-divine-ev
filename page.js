@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.16';
+  const VERSION = '3.17';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -238,7 +238,7 @@
       for (const m of pool) add(top, m.kind, m.ranges.map(r => r[1]));
       if (asAfter) top.as += ADDED_AS[1];
       return { xs, T, TQ, end: e / n, endQ: eq / nq, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES,
-        best: dps(top, withRunes, qR).total };
+        best: dps(top, withRunes, qR).total, bestQ: dps(top, withRunes, qTop).total };
     }
 
     let sim = null, simOther = null, asWhen = null;
@@ -342,7 +342,7 @@
       for (const st of stats) { end[st] /= n; endQ[st] /= n; }
       const top = zeroD();
       for (const m of roll) addD(top, m.kind, m.ranges.map(r => r[1]));
-      sim = { T, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR) };
+      sim = { T, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR), bestQ: def(top, withRunes, qTop) };
     }
     const slot = /^Body/i.test(itemClass) ? 'body' : /^Helmet/i.test(itemClass) ? 'helmet' : /^Glove/i.test(itemClass) ? 'gloves' : 'boots';
     return { key: `a:${slot}:${stats.join('-')}`, armour: true, stats, now, nowR, nowQ, sim, sockets, bound, corrupted, q: qR, qTop, score };
@@ -531,7 +531,7 @@
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${show(s.end)}</b> (${fmt(avg(s.end, r.nowR))})`
           : `<b>дивайнить не стоит</b>: защита уже выше цели`) +
       (r.qTop > r.q ? ` · с кв.${r.qTop}%: ~<b>${show(s.endQ)}</b> (${fmt(avg(s.endQ, r.now))} к лоту)` : '') +
-      ` · <span style="opacity:.75">потолок ${show(s.best)}</span>`;
+      ` · <span style="opacity:.75">потолок ${show(s.best)}${r.qTop > r.q ? ` (с кв.${r.qTop}%: ${show(s.bestQ)})` : ''}</span>`;
     if (go && avg(s.end, r.nowR) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
     return d;
@@ -571,7 +571,7 @@
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${R(s.end)}</b> (${fmt(pct(s.end, r.nowR.total))})`
           : `<b>дивайнить не стоит</b>: DPS уже выше цели (${R(s.T)})`) +
       (r.qTop > r.q ? ` · с кв.${r.qTop}%: ~<b>${R(s.endQ)}</b> (${fmt(pct(s.endQ, r.now.total))} к DPS лота)` : '') +
-      ` · <span style="opacity:.75">потолок ${R(s.best)}</span>`;
+      ` · <span style="opacity:.75">потолок ${R(s.best)}${r.qTop > r.q ? ` (с кв.${r.qTop}%: ${R(s.bestQ)})` : ''}</span>`;
     if (go && pct(s.end, r.nowR.total) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
     return d;
