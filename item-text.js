@@ -50,7 +50,7 @@
     const ele = [], chaos = [];
     let header = null, ranged = 0, sockets = 0;
     const mods = [];
-    for (const line of lines) {
+    for (let line of lines) {
       let m;
       if (!line || /^-+$/.test(line)) { header = null; continue; }
       if ((m = line.match(/^\{\s*(.*?)\s*\}$/))) { header = m[1]; continue; }
@@ -66,6 +66,8 @@
         if ((m = line.match(/^Sockets: (.*)/i))) { sockets = (m[1].match(/S/g) || []).length; continue; }
       }
       // A mod line: under a "{ ... Modifier ... }" header, or marked "(implicit)", "(rune)" and so on.
+      // A remark after a dash goes: "20(20-30)% increased ... magnitudes — Unscalable Value".
+      line = line.replace(/\s+[—–]\s+.*$/, '');
       const note = (line.match(NOTE) || [])[1];
       const noteType = note && note.toLowerCase();
       if (!header && !MOD_TYPES.has(noteType) && !/^Bejewell?ed\b/i.test(line)) continue;
@@ -97,6 +99,9 @@
         r.append(el('span', 'd', name));
         d.append(r);
       }
+      // "{ ... — 20% Increased }": the copy shows the mod before that increase (quality,
+      // magnitudes), while the game and the trade site show it after.
+      if (/\d+% Increased/i.test(h)) d.dataset.raw = '1';
       d.append(el('span', 's lc', m.text));
       popup.append(d);
     }

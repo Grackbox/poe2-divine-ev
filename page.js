@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.14';
+  const VERSION = '3.15';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -80,7 +80,7 @@
         while ((x = re.exec(d))) ranges.push([+x[1], x[2] !== undefined ? +x[2] : +x[1]]);
       }
       const name = (m.querySelector('span.lc.r .d') || {}).textContent || '';
-      out.push({ kind, type, vals, ranges, tier, text, name: name.replace(/\s*\(.*$/, '') });
+      out.push({ kind, type, vals, ranges, tier, text, name: name.replace(/\s*\(.*$/, ''), raw: m.dataset.raw === '1' });
     });
     return out;
   }
@@ -411,10 +411,11 @@
     const mods = readMods(row, classifyRing);
     const mag0 = mods.filter(m => ringStat(m.kind) === 'mag').reduce((a, m) => a + ringValue(m.kind, m.vals), 0);
     for (const m of mods) {
-      // Shown values carry the quality and the magnitudes now on the item: take them off.
+      // Shown values carry the quality and the magnitudes now on the item: take them off
+      // (an item copied in game shows them before, marked raw).
       let boost = q0.tag && ringTags(m.kind).includes(q0.tag) ? 1 + q0.q / 100 : 1;
       if (RES.has(ringStat(m.kind)) && EXPLICIT(m.type)) boost *= 1 + mag0 / 100;
-      const v = ringValue(m.kind, m.vals) / boost;
+      const v = ringValue(m.kind, m.vals) / (m.raw ? 1 : boost);
       put(all, m.kind, v, m.type);
       if (!corrupted && !RING_FIXED.has(m.type) && m.ranges.length) roll.push(m);
       else put(fixed, m.kind, v, m.type);
