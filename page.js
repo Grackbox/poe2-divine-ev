@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.15';
+  const VERSION = '3.16';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -106,7 +106,12 @@
 
   // "+20% to Maximum Quality" (an implicit on some bases) raises both the usual 20% and the 25%.
   const qualityBonus = row => [...row.querySelectorAll('.item-popup .item-mod')]
-    .reduce((a, m) => { const x = m.textContent.replace(/\s+/g, ' ').trim().match(/^\+(\d+)% to Maximum Quality$/i); return a + (x ? +x[1] : 0); }, 0);
+    .reduce((a, m) => {
+      // The mod's own text: the line can carry more (a range, a tier) around it.
+      const t = (m.querySelector('span.s.lc') || m).textContent.replace(/\s+/g, ' ').trim();
+      const x = t.match(/^\+(\d+)% to Maximum Quality\b/i);
+      return a + (x ? +x[1] : 0);
+    }, 0);
   // Quality to compare with the site (it shows DPS at 20%), the usual maximum, and the 25% one.
   const qualities = (row, q, corrupted) => {
     if (corrupted) return { qSite: q, qR: q, qTop: q };
