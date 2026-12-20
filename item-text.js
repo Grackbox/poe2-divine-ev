@@ -34,7 +34,10 @@
     // Several items pasted one after another: the last one counts.
     const starts = [...raw.matchAll(/^Item Class:/gm)];
     const lines = raw.slice(starts.length ? starts[starts.length - 1].index : 0)
-      .replace(/\r/g, '').split('\n').map(s => s.trim());
+      .replace(/\r/g, '')
+      // Thousands are spaced in the game's text ("507-1 064"); some fonts use a narrow or no-break space.
+      .replace(/(\d)[   ,](?=\d{3}(?!\d))/g, '$1')
+      .split('\n').map(s => s.trim());
     const cls = (lines.find(l => /^Item Class:/i.test(l)) || '').replace(/^Item Class:\s*/i, '');
     if (!cls) throw new Error('это не предмет: нет строки «Item Class»');
 
