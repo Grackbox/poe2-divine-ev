@@ -25,7 +25,7 @@ DPS 918 → руны 20%×2, кв.20%: 918 (физ 758 / элем+хаос 160)
   one-handed weapon (a spear, for one) 1; more count only when the item already has them. A socket-bound rune (one that grants a skill, a trigger or an
   extra crafted modifier) keeps its socket. Bejewelled weapons keep their sockets as they are.
 - **Дивайн 1×**: the average DPS change from one Divine Orb.
-- **цель**: the DPS that one divine in 7 reaches on average. Once a divine reaches it, stop.
+- **цель**: the DPS that one divine in 7 reaches on average. Once a divine reaches it, stop. With few possible outcomes (say, only a narrow mod rolls) more divines reach it: the chances shown are counted, not fixed.
 - **Дивайнишь до рун и заточки**: the same target for the item as it is now (its runes as they are, the quality of the first figure), for divining before adding runes. Shown when it differs.
   The line also gives the chance to reach it within 5 and within 10 divines.
 - **итог**: the average DPS you end with when you stop at the target.

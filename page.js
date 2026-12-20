@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.18';
+  const VERSION = '3.19';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -23,6 +23,7 @@
 
   const cache = new Map(); // data-id -> result
   // The target is the DPS that one roll in TARGET_TRIES reaches: about 7 divines on average.
+  // With few outcomes (one narrow mod) more rolls reach it; p, the chance a divine does, is counted.
   const TARGET_TRIES = 7;
   function quantile(xs, q) {
     const v = Float64Array.from(xs).sort();
@@ -238,7 +239,7 @@
       const top = zero();
       for (const m of pool) add(top, m.kind, m.ranges.map(r => r[1]));
       if (asAfter) top.as += ADDED_AS[1];
-      return { xs, T, TQ, TN, end: e / n, endQ: eq / nq, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES,
+      return { xs, T, TQ, TN, p: n / SAMPLES, end: e / n, endQ: eq / nq, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES,
         best: dps(top, withRunes, qR).total, bestQ: dps(top, withRunes, qTop).total };
     }
 
@@ -346,7 +347,7 @@
       for (const st of stats) { end[st] /= n; endQ[st] /= n; }
       const top = zeroD();
       for (const m of roll) addD(top, m.kind, m.ranges.map(r => r[1]));
-      sim = { T, TN, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR), bestQ: def(top, withRunes, qTop) };
+      sim = { T, TN, p: n / SAMPLES, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR), bestQ: def(top, withRunes, qTop) };
     }
     const slot = /^Body/i.test(itemClass) ? 'body' : /^Helmet/i.test(itemClass) ? 'helmet' : /^Glove/i.test(itemClass) ? 'gloves' : 'boots';
     return { key: `a:${slot}:${stats.join('-')}`, armour: true, stats, now, nowR, nowQ, asIs, sim, sockets, bound, corrupted, q: qR, qTop, qNow: qSite, score };
@@ -472,7 +473,7 @@
     const top = copy(fixed);
     for (const m of roll) put(top, m.kind, ringValue(m.kind, m.ranges.map(r => r[1])), m.type);
     return { ...base, sim: {
-      T, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, end: mean(hit.map(t => withQ(t, null, 0))), cats,
+      T, p: hit.length / SAMPLES, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, end: mean(hit.map(t => withQ(t, null, 0))), cats,
       best: cats.length ? cats.map(c => withQ(top, c.tag, RING_QUALITY)) : [withQ(top, null, 0)] } };
   }
 
@@ -495,7 +496,7 @@
     if (r.corrupted) { d.innerHTML = head + ' · <b>коррапт</b>: дивайнить и затачивать нельзя'; return d; }
     if (!r.sim) { d.innerHTML = head + ' · дивайну нечего роллить'; return d; }
     head += mag;
-    const s = r.sim, p = 1 / TARGET_TRIES;
+    const s = r.sim, p = s.p;
     const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
     const go = s.T > 1;
     const tgt = r.stats.map(k => `${NAME[k]} ≥ ${val(k, r.ref[k] * s.T)}`).join(' и ');
@@ -524,7 +525,7 @@
     if (r.corrupted) { d.innerHTML = head + ' · <b>коррапт</b>: можно только заменить руны'; return d; }
     if (!r.sim) { d.innerHTML = head + ` · дивайну нечего роллить · кв.${r.qTop}%: <b>${show(r.nowQ)}</b>`; return d; }
     const s = r.sim;
-    const p = 1 / TARGET_TRIES;
+    const p = s.p;
     const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
     const go = s.T > 1;
     const tgt = r.stats.map(st => `${SHORT[st]} ≥ ${R(r.nowR[st] * s.T)}`).join(' и ');
@@ -563,7 +564,7 @@
     }
     const s = r.sim;
     const one = pct(s.mean, r.start);
-    const p = 1 / TARGET_TRIES;
+    const p = s.p;
     const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
     const go = s.T > r.start;
     let asTxt = '';
