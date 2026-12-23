@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.20';
+  const VERSION = '3.21';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -89,9 +89,17 @@
   // A corrupted item cannot be divined, qualitied or given sockets: only its runes can be swapped.
   const isCorrupted = row => [...row.querySelectorAll('.item-popup *')]
     .some(e => !e.childElementCount && e.textContent.trim() === 'Corrupted');
-  // A socket-bound rune (it grants a skill, a trigger or an extra crafted modifier) holds its socket.
+  // A socket-bound rune holds its socket (poe2db's Socket-bound socketables): one that grants a
+  // skill or a trigger; Aldur's conversion runes ("Forged by the Passion of Aldur", "Transforms all
+  // ... modifiers"); the Warp runes ("Can roll Chronomancy modifiers", "Can have 1 additional
+  // Crafted Modifier", "+1 Suffix Modifier allowed"); and any rune line without a figure, since a
+  // plain rune always shows one. "Bonded:" lines come with plain runes too, so they do not count.
+  const BOUND = /^(Grants Skill|Trigger|Can have \d+ additional|Can roll\b|Forged by\b|Transforms\b|When socketed\b|Socket-bound)|Modifiers? allowed/i;
   const boundRune = row => [...row.querySelectorAll('.item-popup .item-mod--rune')]
-    .some(m => /^(Grants Skill|Trigger|Can have \d+ additional Crafted Modifier)/i.test(m.textContent.replace(/\s+/g, ' ').trim())) ? 1 : 0;
+    .some(m => {
+      const t = m.textContent.replace(/\s+/g, ' ').trim();
+      return t && !/^Bonded\b/i.test(t) && (BOUND.test(t) || !/\d/.test(t));
+    }) ? 1 : 0;
   // Rune sockets that can take a Perfect rune: the ones that can be made (1 or 2), more only when
   // the item comes with them; a corrupted item keeps what it has.
   // One-handed weapons, helmets, gloves and boots can be given 1 socket (spears checked in game),

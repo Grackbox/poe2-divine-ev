@@ -22,8 +22,10 @@ DPS 918 → руны 20%×2, кв.20%: 918 (физ 758 / элем+хаос 160)
   max Quality".
 - **руны 20%×N**: the listing's DPS with a Perfect rune (+20% increased Physical Damage)
   in every rune socket. A two-handed weapon or a body armour can be given 2 rune sockets, a
-  one-handed weapon (a spear, for one) 1; more count only when the item already has them. A socket-bound rune (one that grants a skill, a trigger or an
-  extra crafted modifier) keeps its socket. Bejewelled weapons keep their sockets as they are.
+  one-handed weapon (a spear, for one) 1; more count only when the item already has them. A socket-bound rune keeps its socket: one that grants a skill or a
+  trigger, Aldur's conversion runes ("Forged by the Passion of Aldur"), the Warp runes (can roll
+  Chronomancy and other modifiers, an extra crafted modifier, an extra suffix), and any rune line
+  without a figure. Bejewelled weapons keep their sockets as they are.
 - **Дивайн 1×**: the average DPS change from one Divine Orb.
 - **цель**: the DPS that one divine in 7 reaches on average. Once a divine reaches it, stop. With few possible outcomes (say, only a narrow mod rolls) more divines reach it: the chances shown are counted, not fixed.
 - **Дивайнишь до рун и заточки**: the same target for the item as it is now (its runes as they are, the quality of the first figure), for divining before adding runes. Shown when it differs.
