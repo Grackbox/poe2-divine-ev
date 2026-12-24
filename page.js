@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.50';
+  const VERSION = '3.51';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -246,9 +246,10 @@
       }
       const top = zero();
       for (const m of pool) add(top, m.kind, m.ranges.map(r => r[1]));
+      const bestN = dps(top, have, qSite).total; // runes and quality as they are
       if (asAfter) top.as += ADDED_AS[1];
       return { xs, T, TQ, TN, p: n / SAMPLES, end: e / n, endQ: eq / nq, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES,
-        best: dps(top, withRunes, qR).total, bestQ: dps(top, withRunes, qTop).total };
+        best: dps(top, withRunes, qR).total, bestN, bestQ: dps(top, withRunes, qTop).total };
     }
 
     let sim = null, simOther = null, asWhen = null;
@@ -355,7 +356,7 @@
       for (const st of stats) { end[st] /= n; endQ[st] /= n; }
       const top = zeroD();
       for (const m of roll) addD(top, m.kind, m.ranges.map(r => r[1]));
-      sim = { T, TN, p: n / SAMPLES, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR), bestQ: def(top, withRunes, qTop) };
+      sim = { T, TN, p: n / SAMPLES, end, endQ, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, best: def(top, withRunes, qR), bestN: def(top, have, qSite), bestQ: def(top, withRunes, qTop) };
     }
     const slot = /^Body/i.test(itemClass) ? 'body' : /^Helmet/i.test(itemClass) ? 'helmet' : /^Glove/i.test(itemClass) ? 'gloves' : 'boots';
     return { key: `a:${slot}:${stats.join('-')}`, armour: true, stats, now, nowR, nowQ, asIs, sim, sockets, bound, corrupted, q: qR, qTop, qNow: qSite, score };
@@ -659,6 +660,7 @@
     d: 'Средний итог одного дивайна',
     dT: 'Цель: дивайнить, пока не дойдёшь. Шанс дойти',
     dTN: 'Цель, если дивайнишь до рун и заточки',
+    maxN: 'Потолок с рунами и качеством, как сейчас на предмете',
     dE: 'Средний итог, когда остановился на цели',
     dEQ: 'Итог дивайнов с заточкой выше',
     no: 'Предмет уже выше цели: дивайнить не стоит',
@@ -720,7 +722,7 @@
     rows.push(r.go
       ? [['d', r.one, '', 'd'], ['d≥', r.target, r.targetN ? `(${r.targetN})` : '', dT], ['d~', show(s.end), '', 'dE']].concat(q(show(s.endQ), 'dEQ', true))
       : [['d', r.one, '', 'd'], ['d≥', r.target, 'уже выше', 'no'], none].concat(q(show(r.nowQ), 'qa', true)));
-    rows.push([['max', show(s.best), '', 'max'], none, none].concat(q(show(s.bestQ), 'max')));
+    rows.push([['max', show(s.best), '', 'max'], { note: `тек. руны ${show(s.bestN)}`, span: 2, h: tip.maxN }].concat(q(show(s.bestQ), 'max')));
     return rows;
   }
   function badgeCompact(r) {

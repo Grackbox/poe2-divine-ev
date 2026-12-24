@@ -19,7 +19,7 @@ Hover over a row for what it means.
 ```
 r      805 │ 20%×1 as 15%          │ → q25  831
 d    -1.2% │ d≥ 821   │ d~ 833     │ → q25 [860]
-max    879 │                       │ → q25  908
+max    879 │ тек. руны 879         │ → q25  908
 ```
 
 Three rows: the runes, divining, the ceiling. The listing's own DPS is on the site already.
@@ -30,7 +30,7 @@ Hover a figure for more.
 - **d**: one divine on average. **d≥**: the target, and in brackets the target for the item as it is
   (divining before runes and quality; its tooltip: the chance to reach the target within 5 and 10 divines), or `уже выше` when
   divining is not worth it. **d~**: the average result when stopping at the target.
-- **max**: every rerolled value at the top of its tier.
+- **max**: every rerolled value at the top of its tier. Grey in the middle (weapons and armour): the same ceiling with the runes and quality the item has now.
 - **→ q25**, always the last column: with runes; after divining (the runes' figure again when
   divining is not worth it); the ceiling. The one after divining is framed.
 
