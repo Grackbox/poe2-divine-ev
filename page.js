@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.35';
+  const VERSION = '3.36';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -623,7 +623,7 @@
     const rk = (r.sockets ? `${r.runePct}%×${r.sockets}` : '—') + (r.bound ? ' b' : '') + (r.addAS ? ` as ${ADDED_AS[2]}%` : '') +
       (r.q !== r.qNow ? ` q${r.q}` : '');
     const rTip = tip.r + (r.asWhen ? `. Аттакспид добавлять ${r.asWhen === 'after' ? 'после дивайнов' : 'до дивайнов'}` : '');
-    const rows = [[['r', show(r.nowR), '', rTip], { note: `(${rk})`, span: 2, h: rTip }].concat(q(show(r.nowQ), 'q'))];
+    const rows = [[['r', show(r.nowR), '', rTip], { note: rk, span: 2, h: rTip }].concat(q(show(r.nowQ), 'q'))];
     if (r.corrupted) { rows.push([['коррапт', '—', '', 'c'], none, none]); return rows; }
     if (!s) { rows.push([['d', '—', 'нечего роллить', 'd'], none, none].concat(q(show(r.nowQ), 'qa'))); return rows; }
     const dT = `${tip.dT}: ${within(5)}% за 5, ${within(10)}% за 10` + (r.targetN ? `. В скобках: цель, если дивайнишь до рун и заточки` : '');
