@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.43';
+  const VERSION = '3.44';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -509,8 +509,12 @@
     // divines are judged by the qualitied figures. refQ: the ring now, fluxed and qualitied.
     const refQ = nowCats.length ? nowCats[0].o : ref;
     const finish = t => nowCats.length ? withQ(fluxed(t, nowCats[0].lay), nowCats[0].tag, RING_QUALITY) : withQ(t, null, 0);
-    const scoreQ = o => score(o) / score(refQ);
-    const base = { key, belt, roll: true, corrupted, stats, now, ref, refQ, addMag, nowCats };
+    // Divines are judged by one stat, the one the catalyst is picked for: elemental resistance, else
+    // chaos resistance, else flat damage. An average over stats let a divine that raised flat damage
+    // pass for one that raised resistances.
+    const primary = ORDER[0];
+    const scoreQ = o => o[primary] / refQ[primary];
+    const base = { key, belt, roll: true, corrupted, stats, now, ref, refQ, primary, addMag, nowCats };
     if (!roll.length) return { ...base, sim: null };
 
     const xs = new Float64Array(SAMPLES), ts = [];
@@ -555,7 +559,7 @@
     if (!s) { rows.push([['d', '—', 'нечего роллить', 'd'], none, none]); return table(rows); }
     const within = n => Math.round((1 - Math.pow(1 - s.p, n)) * 100);
     // The target is in qualitied figures (the catalyst column), as divines are judged by them.
-    const target = r.stats.map(k => val(k, r.refQ[k] * s.T)).join(' · ');
+    const target = val(r.primary, r.refQ[r.primary] * s.T);
     const one = fmt((s.mean - 1) * 100);
     rows.push(go
       ? [['d', one, '', 'd'], ['d≥', target, '', `${tip.dT}${hasQ ? ' (с катализатором и флаксом под каждый исход)' : ''}: ${within(5)}% за 5, ${within(10)}% за 10`], ['d~', show(s.end), '', 'dE']]
@@ -564,8 +568,7 @@
     rows.push(hasQ
       ? [['max', '', '', 'max'], none, none, [Q, show(s.best[0]), '', `${tip.max}, с катализатором. ${s.best.map(show).join(' или ')}`]]
       : [['max', show(s.best[0]), '', 'max'], none, none]);
-    const avg = o => (r.stats.reduce((a, k) => a + o[k] / r.refQ[k], 0) / r.stats.length - 1) * 100;
-    return table(rows, go && avg(s.endQ) >= GOOD ? 'good' : !go ? 'bad' : '');
+    return table(rows, go && pct(s.endQ[r.primary], r.refQ[r.primary]) >= GOOD ? 'good' : !go ? 'bad' : '');
   }
 
   function badgeRoll(r) {
@@ -591,16 +594,14 @@
     const s = r.sim, p = s.p;
     const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
     const go = s.T > 1;
-    const tgt = r.stats.map(k => `${NAME[k]} ≥ ${val(k, r.refQ[k] * s.T)}`).join(' и ') + (r.nowCats.length ? ` (с кв.${RING_QUALITY}%)` : '');
+    const tgt = `${NAME[r.primary]} ≥ ${val(r.primary, r.refQ[r.primary] * s.T)}` + (r.nowCats.length ? ` (с кв.${RING_QUALITY}%)` : '');
     d.innerHTML = head + `<br>Дивайн 1×: <b>${fmt((s.mean - 1) * 100)}</b> · ` +
-      (go ? `цель${s.cats.length ? ' без заточки' : ''}: ` + (r.stats.length > 1
-              ? `в среднем <b>${fmt((s.T - 1) * 100)}</b> (например ${tgt})`
-              : `<b>${tgt}</b> (${fmt((s.T - 1) * 100)})`) + ` — дошёл, дальше не роллить · ` +
+      (go ? `цель: <b>${tgt}</b> (${fmt((s.T - 1) * 100)}) — дошёл, дальше не роллить · ` +
             `шанс за 5 div ${within(5)}%, за 10 div ${within(10)}% · итог ~<b>${show(s.end)}</b> (${fmt(avg(s.end))})`
           : `<b>дивайнить не стоит</b>: уже выше цели`) +
       (s.cats.length ? `<br>После дивайнов с заточкой: ${qAll(s.cats)}` : '') +
       ` · <span style="opacity:.75">потолок ${s.best.map(show).join(' или ')}</span>`;
-    if (go && (r.stats.reduce((a, k) => a + s.endQ[k] / r.refQ[k], 0) / r.stats.length - 1) * 100 >= GOOD) d.classList.add('good');
+    if (go && pct(s.endQ[r.primary], r.refQ[r.primary]) >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
     return d;
   }

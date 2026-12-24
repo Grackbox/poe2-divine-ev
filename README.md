@@ -48,7 +48,8 @@ flux turns is random, so it can take more than one.
 
 The fluxes go first and the divines reroll the fluxed ring (a divine keeps each mod's element), then
 the catalyst: the flux layout and catalyst picked for the ring now hold for every divine outcome, and
-divines are judged by the qualitied figures. So the ring's target (`d≥`) is in qualitied figures, like the
+divines are judged by the qualitied figures of one stat, the one the catalyst is picked for (elemental
+resistance, else chaos resistance, else flat damage): `d≥` is that stat alone. So the ring's target (`d≥`) is in qualitied figures, like the
 catalyst column, while `d~` is the result before the catalyst.
 
 ### Long text
