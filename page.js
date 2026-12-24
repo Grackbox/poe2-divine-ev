@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.47';
+  const VERSION = '3.48';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -563,10 +563,10 @@
     const target = val(r.primary, r.refQ[r.primary] * s.T);
     const one = fmt((s.mean - 1) * 100);
     rows.push(go
-      // With a catalyst the target is qualitied and in brackets before quality; d~ is the result
-      // before quality (it pairs with the bracket), the framed figure the same result qualitied.
+      // With a catalyst the target is qualitied (in brackets before quality) and the result is the
+      // framed figure beside it; no d~ before quality next to a qualitied target.
       ? [['d', one, '', 'd'], ['d≥', target, hasQ ? `(${val(r.primary, s.T0)})` : '', `${tip.dT}${hasQ ? ' (с катализатором; в скобках — до заточки, пока дивайнишь)' : ''}: ${within(5)}% за 5, ${within(10)}% за 10`],
-          ['d~', show(s.end), '', hasQ ? 'Средний итог дивайнов до заточки (с заточкой — в рамке)' : 'dE']]
+          hasQ ? none : ['d~', show(s.end), '', 'dE']]
           .concat(hasQ ? q(s.cats, 'Средний итог дивайнов, с катализатором', true) : [])
       : [['d', one, '', 'd'], ['d≥', target, 'уже выше', 'no'], none].concat(hasQ ? q(r.nowCats, 'Как есть, с катализатором', true) : []));
     rows.push(hasQ

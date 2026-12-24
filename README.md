@@ -50,8 +50,8 @@ The fluxes go first and the divines reroll the fluxed ring (a divine keeps each 
 the catalyst: the flux layout and catalyst picked for the ring now hold for every divine outcome, and
 divines are judged by the qualitied figures of one stat, the one the catalyst is picked for (elemental
 resistance, else chaos resistance, else flat damage): `d≥` is that stat alone. In brackets after it, the
-same target before quality, as read while divining. `d~` is the average result before
-quality (it pairs with the bracket), the framed figure the same result qualitied. So the ring's target (`d≥`) is in qualitied figures, like the
+same target before quality, as read while divining. The result is the framed figure in
+the catalyst column; rings with a catalyst show no `d~`. So the ring's target (`d≥`) is in qualitied figures, like the
 catalyst column, while `d~` is the result before the catalyst.
 
 ### Long text
