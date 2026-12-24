@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.40';
+  const VERSION = '3.41';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -482,22 +482,23 @@
       return o;
     };
     const fluxTxt = (t, lay) => lay ? ' + флакс ' + t.sw.map((x, j) => x.g !== lay[j] ? `${EL_RU[x.g]}→${EL_RU[lay[j]]}` : '').filter(Boolean).join(', ') : '';
+    // One catalyst, for the resistances: the most elemental resistance, then chaos resistance, then
+    // flat damage (a ring without resistances), then all stats together; a flux only when it adds
+    // something. Returned as a list of one: [{tag, name, o, lay}].
+    const ORDER = ['res', 'chaos', 'flat'].filter(k => stats.includes(k));
     const bestCats = ts => {
-      const out = [];
-      for (const k of stats) {
-        let best = null;
-        for (const lay of layouts(ts[0]))
-          for (const [tag, name] of CATALYSTS) {
-            const o = mean(ts.map(t => withQ(fluxed(t, lay), tag, RING_QUALITY)));
-            // Best for this stat; on a tie the one better for all stats together (one catalyst and
-            // flux layout can serve both); a flux only when it adds something.
-            const e = 1e-9, better = !best || o[k] > best.o[k] + e ||
-              (o[k] > best.o[k] - e && score(o) > score(best.o) + e);
-            if (better) best = { tag, name: name + fluxTxt(ts[0], lay), o, lay };
-          }
-        if (!out.some(c => c.tag === best.tag && String(c.lay) === String(best.lay))) out.push(best);
-      }
-      return out;
+      let best = null;
+      const e = 1e-9;
+      const better = o => {
+        for (const k of ORDER) { if (o[k] > best.o[k] + e) return true; if (o[k] < best.o[k] - e) return false; }
+        return score(o) > score(best.o) + e;
+      };
+      for (const lay of layouts(ts[0]))
+        for (const [tag, name] of CATALYSTS) {
+          const o = mean(ts.map(t => withQ(fluxed(t, lay), tag, RING_QUALITY)));
+          if (!best || better(o)) best = { tag, name: name + fluxTxt(ts[0], lay), o, lay };
+        }
+      return best ? [best] : [];
     };
     // Corrupted rings keep their quality; belts are not qualitied here.
     const nowCats = corrupted || belt ? [] : bestCats([all]);
