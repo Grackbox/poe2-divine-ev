@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.24';
+  const VERSION = '3.25';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -563,58 +563,59 @@
   // ---------- compact view (experimental): a small table, the explanations in tooltips ----------
   let compact = true;
   const tip = {
-    now: 'Как выставлено, заточка как на сайте',
-    r: 'Perfect руна в каждый свободный сокет (b: сокет-баунд руна остаётся; as: добавленный аттакспид)',
-    q: 'Как есть, с заточкой выше',
+    r: 'Perfect руна в каждый свободный сокет (b: сокет-баунд руна остаётся; add as: добавленный аттакспид)',
+    q: 'То же с заточкой выше',
+    qa: 'Как есть, с заточкой выше',
     d: 'Средний итог одного дивайна',
     dT: 'Цель: дивайнить, пока не дойдёшь; шанс дойти за 5 и за 10 дивайнов',
     dTN: 'Цель, если дивайнишь до рун и заточки',
     dE: 'Средний итог, когда остановился на цели',
-    dEQ: 'Средний итог на цели, с заточкой выше',
     no: 'Предмет уже выше цели: дивайнить не стоит',
     max: 'Все роллы в топе своих тиров',
-    as: 'Аттакспид 12-18%: когда добавлять',
+    as: 'Аттакспид 12-18%: добавлять до дивайнов или после',
     c: 'Коррапт: можно только заменить руны',
   };
+  // rows: each a list of segments [label, value, note, tip]; segments line up in columns.
   function table(rows, cls) {
     const d = document.createElement('div');
     d.className = 'divine-ev dev-c' + (cls ? ' ' + cls : '');
     const t = document.createElement('table');
-    for (const [k, v, x, h] of rows) {
+    for (const segs of rows) {
       const tr = document.createElement('tr');
-      if (h) tr.title = tip[h] || h;
-      const td = () => tr.appendChild(document.createElement('td'));
-      td().textContent = k;
-      const b = document.createElement('b');
-      b.textContent = v;
-      td().append(b);
-      td().textContent = x || '';
+      for (const [k, v, x, h] of segs) {
+        const td = c => { const e = tr.appendChild(document.createElement('td')); e.className = c; if (h) e.title = tip[h] || h; return e; };
+        td('k').textContent = k;
+        const b = document.createElement('b');
+        b.textContent = v;
+        td('v').append(b);
+        td('x').textContent = x || '';
+      }
       t.append(tr);
     }
     d.append(t);
     return d;
   }
-  // The same rows for a weapon (one figure) and an armour (one figure per defence).
+  // The same rows for a weapon (one figure) and an armour (one figure per defence). The listing's
+  // own figure is on the site already, so the table starts from the runes.
   function compactRows(r, show, gain) {
-    const rows = [], s = r.sim;
+    const rows = [], s = r.sim, hiQ = r.qTop > r.q, Q = `→ q${r.qTop}`;
     const within = n => Math.round((1 - Math.pow(1 - s.p, n)) * 100);
-    rows.push([`q:${r.qNow}%`, show(r.now), r.phys || '', 'now']);
-    const rk = (r.sockets ? `r:${r.runePct}%×${r.sockets}` : 'r:—') + (r.bound ? ' b' : '') + (r.addAS ? ` as:${ADDED_AS[2]}%` : '') +
-      (r.q !== r.qNow ? ` q:${r.q}%` : '');
-    if (r.sockets || r.addAS || r.q !== r.qNow || r.bound) rows.push([rk, show(r.nowR), gain(r.nowR, r.now), 'r']);
-    if (r.corrupted) { rows.push(['коррапт', '—', '', 'c']); return { rows }; }
-    if (r.qTop > r.q) rows.push([`q:${r.qTop}%`, show(r.nowQ), gain(r.nowQ, r.now), 'q']);
-    if (!s) { rows.push(['d:', '—', 'нечего роллить', 'd']); return { rows }; }
-    rows.push(['d:', r.one, '', 'd']);
+    const rk = (r.sockets ? `r ${r.runePct}%×${r.sockets}` : 'r —') + (r.bound ? ' b' : '') + (r.addAS ? ` add as ${ADDED_AS[2]}%` : '') +
+      (r.q !== r.qNow ? ` q${r.q}` : '');
+    const first = [];
+    if (r.sockets || r.addAS || r.q !== r.qNow || r.bound) first.push([rk, show(r.nowR), gain(r.nowR, r.now), 'r']);
+    if (hiQ && !r.corrupted) first.push([first.length ? Q : `q${r.qTop}`, show(r.nowQ), gain(r.nowQ, r.now), first.length ? 'q' : 'qa']);
+    if (first.length) rows.push(first);
+    if (r.corrupted) { rows.push([['коррапт', '—', '', 'c']]); return rows; }
+    if (!s) { rows.push([['d', '—', 'нечего роллить', 'd']]); return rows; }
+    rows.push([['d', r.one, '', 'd'], r.go ? ['d≥', r.target, `${within(5)}%/5 · ${within(10)}%/10`, 'dT'] : ['d≥', r.target, 'уже выше', 'no']]);
     if (r.go) {
-      rows.push(['d≥:', r.target, `${within(5)}% /5 · ${within(10)}% /10`, 'dT']);
-      if (r.targetN) rows.push(['d≥ до r/q:', r.targetN, '', 'dTN']);
-      rows.push(['d~:', show(s.end), gain(s.end, r.nowR), 'dE']);
-      if (r.qTop > r.q) rows.push([`d~ q:${r.qTop}%:`, show(s.endQ), gain(s.endQ, r.now), 'dEQ']);
-    } else rows.push(['d≥:', r.target, 'уже выше', 'no']);
-    rows.push(['max:', show(s.best), r.qTop > r.q ? `q:${r.qTop}% ${show(s.bestQ)}` : '', 'max']);
-    if (r.asWhen) rows.push(['as:', r.asWhen === 'after' ? 'после d' : 'до d', '', 'as']);
-    return { rows };
+      if (r.targetN) rows.push([['d≥ до r/q', r.targetN, '', 'dTN']]);
+      rows.push([['d~', show(s.end), gain(s.end, r.nowR), 'dE']].concat(hiQ ? [[Q, show(s.endQ), gain(s.endQ, r.now), 'q']] : []));
+    }
+    rows.push([['max', show(s.best), '', 'max']].concat(hiQ ? [[Q, show(s.bestQ), '', 'q']] : []));
+    if (r.asWhen) rows.push([['add as', r.asWhen === 'after' ? 'после d' : 'до d', '', 'as']]);
+    return rows;
   }
   function badgeCompact(r) {
     if (r.error) return table([['ошибка', r.error, '']]);
@@ -623,7 +624,7 @@
       runePct: RUNE_PP, phys: `ф ${R(r.now.phys)} · э ${R(r.now.ele)}`, go,
       one: s ? fmt(pct(s.mean, r.start)) : '', target: s ? String(R(s.T)) : '',
       targetN: s && go && R(s.TN) !== R(s.T) ? String(R(s.TN)) : '' });
-    const { rows } = compactRows(x, o => String(R(o.total !== undefined ? o.total : o)), (a, b) => fmt(pct(a.total !== undefined ? a.total : a, b.total)));
+    const rows = compactRows(x, o => String(R(o.total !== undefined ? o.total : o)), (a, b) => fmt(pct(a.total !== undefined ? a.total : a, b.total)));
     return table(rows, s && !r.corrupted ? (go && pct(s.end, r.nowR.total) >= GOOD ? 'good' : !go ? 'bad' : '') : '');
   }
   function badgeArmourCompact(r) {
@@ -635,7 +636,7 @@
       target: s ? r.stats.map(st => `${SHORT[st]} ${R(r.nowR[st] * s.T)}`).join(' / ') : '' });
     const tn = s ? r.stats.map(st => `${SHORT[st]} ${R(r.asIs[st] * s.TN)}`).join(' / ') : '';
     x.targetN = s && go && tn !== x.target ? tn : '';
-    const { rows } = compactRows(x, show, avg);
+    const rows = compactRows(x, show, avg);
     const goodEnd = s && go && (r.stats.reduce((a, st) => a + s.end[st] / r.nowR[st], 0) / r.stats.length - 1) * 100 >= GOOD;
     return table(rows, s && !r.corrupted ? (goodEnd ? 'good' : !go ? 'bad' : '') : '');
   }
@@ -724,12 +725,11 @@
       background:rgba(60,60,90,.55);border-left:3px solid #889;border-radius:2px}
       .divine-ev.good{background:rgba(30,90,40,.6);border-left-color:#5c5}
       .divine-ev.bad{background:rgba(90,30,30,.45);border-left-color:#a44}
-      .divine-ev.dev-c{display:inline-block;padding:2px 6px;font:11px/1.3 Consolas,monospace}
+      .divine-ev.dev-c{display:inline-block;padding:3px 8px;font:14px/1.45 Consolas,monospace}
       .dev-c table{border-collapse:collapse}
-      .dev-c td{padding:0 6px 0 0;white-space:nowrap;vertical-align:baseline}
-      .dev-c td:first-child{opacity:.7}
-      .dev-c td:last-child{opacity:.75}
-      .dev-c tr[title]{cursor:help}`;
+      .dev-c td{padding:0 8px 0 0;white-space:nowrap;vertical-align:baseline;cursor:help}
+      .dev-c td.k{opacity:.7}
+      .dev-c td.x{opacity:.75;padding-right:14px}`;
     (document.head || document.documentElement).appendChild(s);
   }
 
