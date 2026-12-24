@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.45';
+  const VERSION = '3.46';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -517,19 +517,20 @@
     const base = { key, belt, roll: true, corrupted, stats, now, ref, refQ, primary, addMag, nowCats };
     if (!roll.length) return { ...base, sim: null };
 
-    const xs = new Float64Array(SAMPLES), ts = [];
+    // x0: the main stat before quality, for the target as read while divining (same chance).
+    const xs = new Float64Array(SAMPLES), x0 = new Float64Array(SAMPLES), ts = [];
     for (let s = 0; s < SAMPLES; s++) {
       const t = copy(fixed);
       for (const m of roll) put(t, m.kind, ringValue(m.kind, m.ranges.map(([lo, hi]) => rint(lo, hi))), m.type);
-      ts.push(t); xs[s] = scoreQ(finish(t));
+      ts.push(t); xs[s] = scoreQ(finish(t)); x0[s] = withQ(t, null, 0)[primary];
     }
-    const T = quantile(xs, 1 - 1 / TARGET_TRIES);
+    const T = quantile(xs, 1 - 1 / TARGET_TRIES), T0 = quantile(x0, 1 - 1 / TARGET_TRIES);
     const hit = ts.filter((t, s) => xs[s] >= T);
     const cats = nowCats.length ? [{ ...nowCats[0], o: mean(hit.map(finish)) }] : [];
     const top = copy(fixed);
     for (const m of roll) put(top, m.kind, ringValue(m.kind, m.ranges.map(r => r[1])), m.type);
     return { ...base, sim: {
-      T, p: hit.length / SAMPLES, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, end: mean(hit.map(t => withQ(t, null, 0))), cats,
+      T, T0, p: hit.length / SAMPLES, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, end: mean(hit.map(t => withQ(t, null, 0))), cats,
       endQ: cats.length ? cats[0].o : mean(hit.map(t => withQ(t, null, 0))),
       best: cats.length ? cats.map(c => withQ(fluxed(top, c.lay), c.tag, RING_QUALITY)) : [withQ(top, null, 0)] } };
   }
@@ -564,7 +565,7 @@
     rows.push(go
       // With a catalyst the target is in qualitied figures, so the result is the framed one beside
       // it; d~ (before the catalyst) would read as falling short of the target.
-      ? [['d', one, '', 'd'], ['d≥', target, '', `${tip.dT}${hasQ ? ' (с катализатором)' : ''}: ${within(5)}% за 5, ${within(10)}% за 10`],
+      ? [['d', one, '', 'd'], ['d≥', target, hasQ ? `(${val(r.primary, s.T0)})` : '', `${tip.dT}${hasQ ? ' (с катализатором; в скобках — до заточки, пока дивайнишь)' : ''}: ${within(5)}% за 5, ${within(10)}% за 10`],
           hasQ ? none : ['d~', show(s.end), '', 'dE']]
           .concat(hasQ ? q(s.cats, 'Средний итог дивайнов, с катализатором', true) : [])
       : [['d', one, '', 'd'], ['d≥', target, 'уже выше', 'no'], none].concat(hasQ ? q(r.nowCats, 'Как есть, с катализатором', true) : []));
