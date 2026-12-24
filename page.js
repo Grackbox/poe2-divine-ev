@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.49';
+  const VERSION = '3.50';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -470,7 +470,8 @@
         for (const g of free) if (!acc.includes(g)) go(acc.concat(g));
       };
       go([]);
-      return out;
+      // No flux first: on a tie the ring stays as it is (a flux must gain something).
+      return [null].concat(out.filter(x => x));
     };
     const fluxed = (t, lay) => {
       if (!lay) return t;
