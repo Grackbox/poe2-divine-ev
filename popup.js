@@ -28,6 +28,9 @@
     }
   }
 
+  // The view setting arrives after the first render: draw again with it.
+  window.DivineEV.onSettings = () => show(area.value);
+
   // A paste replaces what is there: the popup may already hold the item it read from the clipboard.
   area.addEventListener('paste', () => { area.value = ''; });
   area.addEventListener('input', () => show(area.value));

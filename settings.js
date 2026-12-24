@@ -68,5 +68,9 @@
     return;
   }
   TREE.forEach(n => build(n, tree, true));
+  // The compact table (experimental) or the long text.
+  const cb = document.getElementById('compact');
+  chrome.storage.sync.get({ compact: true }, v => { cb.checked = v.compact; });
+  cb.addEventListener('change', () => chrome.storage.sync.set({ compact: cb.checked }));
   chrome.storage.sync.get({ off: [] }, v => { off = new Set(v.off); update(); });
 })();

@@ -11,6 +11,27 @@ The text it adds to the page is in Russian.
 
 ## What it shows
 
+### Compact table (experimental, on by default)
+
+The popup's **компактная таблица** checkbox switches between this table and the long text below.
+Hover over a row for what it means.
+
+```
+q:20%          700   ф 540 · э 160      the listing, at the site's quality
+r:20%×1        700   +0.0%              a Perfect rune in every free socket (b: a socket-bound rune stays)
+q:25%          723   +3.2%              as it is, at 25% quality
+d:             -1.2%                    one divine on average
+d≥:            713   54% /5 · 79% /10   the target, and the chance to reach it within 5 and 10 divines
+d~:            724   +3.4%              the average result when stopping at the target
+d~ q:25%:      748   +6.8%              the same at 25% quality
+max:           764   q:25% 789          every rerolled value at the top of its tier
+```
+
+When divining is not worth it, the target row reads `d≥: 676 уже выше` and the result rows go.
+Armour shows the same rows with one figure per defence. Rings and belts keep the long text.
+
+### Long text
+
 ```
 DPS 918 → руны 20%×2, кв.20%: 918 (физ 758 / элем+хаос 160)
 Дивайн 1×: +2.4% · цель: DPS ≥ 966 (руны, кв.20%) — дошёл, дальше не роллить ·
