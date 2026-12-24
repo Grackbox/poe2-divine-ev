@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.26';
+  const VERSION = '3.27';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -585,10 +585,17 @@
       for (const [k, v, x, h] of segs) {
         const td = c => { const e = tr.appendChild(document.createElement('td')); e.className = c; if (h) e.title = tip[h] || h; return e; };
         td('k').textContent = k;
+        // The note sits right after the figure: a gain (+24.5%) in ochre, other notes dimmed.
         const b = document.createElement('b');
         b.textContent = v;
-        td('v').append(b);
-        td('x').textContent = x || '';
+        const c = td('v');
+        c.append(b);
+        if (x) {
+          const n = document.createElement('span');
+          n.className = /^[+-]\d/.test(x) ? 'g' : 'n';
+          n.textContent = ' ' + x;
+          c.append(n);
+        }
       }
       t.append(tr);
     }
@@ -725,11 +732,13 @@
       background:rgba(60,60,90,.55);border-left:3px solid #889;border-radius:2px}
       .divine-ev.good{background:rgba(30,90,40,.6);border-left-color:#5c5}
       .divine-ev.bad{background:rgba(90,30,30,.45);border-left-color:#a44}
-      .divine-ev.dev-c{display:inline-block;padding:3px 8px;font:14px/1.45 Consolas,monospace}
+      .divine-ev.dev-c{display:inline-block;padding:4px 10px;font:17px/1.45 Consolas,monospace}
       .dev-c table{border-collapse:collapse}
-      .dev-c td{padding:0 8px 0 0;white-space:nowrap;vertical-align:baseline;cursor:help}
+      .dev-c td{padding:0 10px 0 0;white-space:nowrap;vertical-align:baseline;cursor:help}
       .dev-c td.k{opacity:.7}
-      .dev-c td.x{opacity:.75;padding-right:14px}`;
+      .dev-c td.v{padding-right:18px}
+      .dev-c .g{color:#d9a441}
+      .dev-c .n{opacity:.75}`;
     (document.head || document.documentElement).appendChild(s);
   }
 
