@@ -31,7 +31,8 @@ DPS 918 → руны 20%×2, кв.20%: 918 (физ 758 / элем+хаос 160)
 - **Дивайнишь до рун и заточки**: the same target for the item as it is now (its runes as they are, the quality of the first figure), for divining before adding runes. Shown when it differs.
   The line also gives the chance to reach it within 5 and within 10 divines.
 - **итог**: the average DPS you end with when you stop at the target.
-- **с кв.25%**: the same, with the quality raised to 25%.
+- **с кв.25%**: the same, with the quality raised to 25%. When divining is not worth it, the
+  line says **как есть с кв.25%** instead: the item as it is, with its quality raised to 25%.
   A base with "+N% to Maximum Quality" counts 20+N% as its usual quality and 25+N% here.
 - **потолок**: every rerolled value at the top of its tier.
 
