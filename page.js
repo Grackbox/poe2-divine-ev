@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.33';
+  const VERSION = '3.34';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -583,21 +583,20 @@
     const t = document.createElement('table');
     for (const segs of rows) {
       const tr = document.createElement('tr');
-      for (const [k, v, x, h, box] of segs) {
+      // Three cells a segment: the label (its second part smaller), the figure (right-aligned, so
+      // figures line up), the note. Segments after the first start with a dividing line.
+      segs.forEach(([k, v, x, h, box], i) => {
         const td = c => { const e = tr.appendChild(document.createElement('td')); e.className = c; if (h) e.title = tip[h] || h; return e; };
-        td('k').textContent = k;
-        // The note sits right after the figure: a gain (+24.5%) in ochre, other notes dimmed.
+        const kc = td(i ? 'k sep' : 'k');
+        const [k1, k2] = Array.isArray(k) ? k : [k];
+        kc.textContent = k1;
+        if (k2) { const sm = document.createElement('small'); sm.textContent = ' ' + k2; kc.append(sm); }
         const b = document.createElement('b');
         b.textContent = v;
-        const c = td(box ? 'v box' : 'v');
-        c.append(b);
-        if (x) {
-          const n = document.createElement('span');
-          n.className = /^[+-]\d/.test(x) ? 'g' : 'n';
-          n.textContent = ' ' + x;
-          c.append(n);
-        }
-      }
+        td(box ? 'v box' : 'v').append(b);
+        const xc = td('x');
+        if (x) xc.textContent = x;
+      });
       t.append(tr);
     }
     d.append(t);
@@ -612,8 +611,8 @@
     const none = ['', '', '', null];
     const q = (v, h, box) => hiQ ? [[Q, v, '', h, box]] : [];
     const within = n => Math.round((1 - Math.pow(1 - s.p, n)) * 100);
-    const rk = (r.sockets ? `r ${r.runePct}%×${r.sockets}` : 'r —') + (r.bound ? ' b' : '') + (r.addAS ? ` as ${ADDED_AS[2]}%` : '') +
-      (r.q !== r.qNow ? ` q${r.q}` : '');
+    const rk = ['r', ((r.sockets ? `${r.runePct}%×${r.sockets}` : '—') + (r.bound ? ' b' : '') + (r.addAS ? ` as ${ADDED_AS[2]}%` : '') +
+      (r.q !== r.qNow ? ` q${r.q}` : ''))];
     const rTip = tip.r + (r.asWhen ? `. Аттакспид добавлять ${r.asWhen === 'after' ? 'после дивайнов' : 'до дивайнов'}` : '');
     const rows = [[[rk, show(r.nowR), '', rTip], none, none].concat(q(show(r.nowQ), 'q'))];
     if (r.corrupted) { rows.push([['коррапт', '—', '', 'c'], none, none]); return rows; }
@@ -735,12 +734,13 @@
       .divine-ev.bad{background:rgba(90,30,30,.45);border-left-color:#a44}
       .divine-ev.dev-c{display:inline-block;padding:4px 10px;font:17px/1.45 Consolas,monospace}
       .dev-c table{border-collapse:collapse}
-      .dev-c td{padding:0 10px 0 0;white-space:nowrap;vertical-align:baseline;cursor:help}
-      .dev-c td.k{opacity:.7}
-      .dev-c td.v{padding-right:18px}
-      .dev-c td.box{outline:1px solid #d9a441;outline-offset:-1px;padding:0 6px}
-      .dev-c .g{color:#d9a441}
-      .dev-c .n{opacity:.75}`;
+      .dev-c td{padding:0 4px;white-space:nowrap;vertical-align:baseline;cursor:help}
+      .dev-c td.k{opacity:.7;padding-left:0}
+      .dev-c td.k small{font-size:12px}
+      .dev-c td.sep{border-left:1px solid rgba(255,255,255,.18);padding-left:8px}
+      .dev-c td.v{text-align:right}
+      .dev-c td.x{opacity:.75;padding-right:8px}
+      .dev-c td.box{outline:1px solid #d9a441;outline-offset:-1px}`;
     (document.head || document.documentElement).appendChild(s);
   }
 
