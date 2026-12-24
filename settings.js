@@ -72,5 +72,9 @@
   const cb = document.getElementById('compact');
   chrome.storage.sync.get({ compact: true }, v => { cb.checked = v.compact; });
   cb.addEventListener('change', () => chrome.storage.sync.set({ compact: cb.checked }));
+  // The compact table right of the item on the trade site, in the empty space.
+  const sd = document.getElementById('side');
+  chrome.storage.sync.get({ side: false }, v => { sd.checked = v.side; });
+  sd.addEventListener('change', () => chrome.storage.sync.set({ side: sd.checked }));
   chrome.storage.sync.get({ off: [] }, v => { off = new Set(v.off); update(); });
 })();

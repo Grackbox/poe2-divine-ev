@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.51';
+  const VERSION = '3.52';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -792,7 +792,7 @@
 
   // Item kinds switched off in the popup's settings, e.g. "w:bow", "a:body:ev-es", "ring"
   // (a group's key switches off everything under it).
-  let off = new Set();
+  let off = new Set(), side = false;
   const isOff = key => !!key && [...off].some(k => key === k || key.startsWith(k + ':'));
   const store = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync;
   function repaint() {
@@ -822,6 +822,8 @@
       b.textContent = `Divine EV ${VERSION}: ошибка ${e && e.message || e}`;
     }
     b.dataset.for = id;
+    // Optionally the compact table goes in the empty space right of the item.
+    if (side && b.classList.contains('dev-c')) b.classList.add('dev-side');
     (row.querySelector('.middle') || row).appendChild(b);
   }
 
@@ -833,7 +835,9 @@
       background:rgba(60,60,90,.55);border-left:3px solid #889;border-radius:2px}
       .divine-ev.good{background:rgba(30,90,40,.6);border-left-color:#5c5}
       .divine-ev.bad{background:rgba(90,30,30,.45);border-left-color:#a44}
-      .divine-ev.dev-c{display:inline-block;padding:4px 10px;font:17px/1.45 Consolas,monospace}
+      .divine-ev.dev-c{display:inline-block;padding:4px 10px;font:17px/1.2 Consolas,monospace}
+      .divine-ev.dev-side{position:absolute;left:calc(100% + 12px);top:0;margin:0;z-index:5}
+      .middle:has(> .dev-side){position:relative}
       .dev-c table{border-collapse:collapse}
       .dev-c td{padding:0 4px;white-space:nowrap;vertical-align:baseline;cursor:help}
       .dev-c td.k{opacity:.7;padding-left:0}
@@ -853,11 +857,12 @@
   }
   if (store) {
     const settled = () => { repaint(); if (window.DivineEV && window.DivineEV.onSettings) window.DivineEV.onSettings(); };
-    store.get({ off: [], compact: true }, v => { off = new Set(v.off); compact = v.compact; settled(); });
+    store.get({ off: [], compact: true, side: false }, v => { off = new Set(v.off); compact = v.compact; side = v.side; settled(); });
     chrome.storage.onChanged.addListener(ch => {
       if (ch.off) off = new Set(ch.off.newValue || []);
       if (ch.compact) compact = ch.compact.newValue;
-      if (ch.off || ch.compact) settled();
+      if (ch.side) side = ch.side.newValue;
+      if (ch.off || ch.compact || ch.side) settled();
     });
   }
   // The popup (an item pasted from the game) uses the same reading and badges.

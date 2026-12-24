@@ -31,6 +31,8 @@ Hover a figure for more.
   (divining before runes and quality; its tooltip: the chance to reach the target within 5 and 10 divines), or `уже выше` when
   divining is not worth it. **d~**: the average result when stopping at the target.
 - **max**: every rerolled value at the top of its tier. Grey in the middle (weapons and armour): the same ceiling with the runes and quality the item has now.
+
+A popup option, "таблица справа от предмета", puts the compact table in the empty space right of the item instead of under it.
 - **→ q25**, always the last column: with runes; after divining (the runes' figure again when
   divining is not worth it); the ceiling. The one after divining is framed.
 
