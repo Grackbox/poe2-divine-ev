@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.42';
+  const VERSION = '3.43';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -466,7 +466,7 @@
       if (!n || n + t.keep.length >= 3) return [null];
       const out = [];
       const go = (acc) => {
-        if (acc.length === n) { out.push(acc.every((g, j) => g === t.sw[j].g) ? null : acc); return; }
+        if (acc.length === n) { out.push(acc.every((g, j) => g === t.sw[j].g) ? null : Object.fromEntries(t.sw.map((x, j) => [x.g, acc[j]]))); return; }
         for (const g of free) if (!acc.includes(g)) go(acc.concat(g));
       };
       go([]);
@@ -475,13 +475,15 @@
     const fluxed = (t, lay) => {
       if (!lay) return t;
       const o = copy(t);
-      o.sw.forEach((x, j) => {
+      o.sw.forEach(x => {
+        const to = lay[x.g];
+        if (!to || to === x.g) return;
         o.tag[x.g].res -= x.v;
-        (o.tag[lay[j]] = o.tag[lay[j]] || { res: 0, chaos: 0, flat: 0 }).res += x.v;
+        (o.tag[to] = o.tag[to] || { res: 0, chaos: 0, flat: 0 }).res += x.v;
       });
       return o;
     };
-    const fluxTxt = (t, lay) => lay ? ' + флакс ' + t.sw.map((x, j) => x.g !== lay[j] ? `${EL_RU[x.g]}→${EL_RU[lay[j]]}` : '').filter(Boolean).join(', ') : '';
+    const fluxTxt = (t, lay) => lay ? ' + флакс ' + Object.entries(lay).filter(([a, b]) => a !== b).map(([a, b]) => `${EL_RU[a]}→${EL_RU[b]}`).join(', ') : '';
     // One catalyst, for the resistances: the most elemental resistance, then chaos resistance, then
     // flat damage (a ring without resistances), then all stats together; a flux only when it adds
     // something. Returned as a list of one: [{tag, name, o, lay}].
@@ -502,10 +504,11 @@
     };
     // Corrupted rings keep their quality; belts are not qualitied here.
     const nowCats = corrupted || belt ? [] : bestCats([all]);
-    // Divines are judged by what the ring gives once qualitied: each outcome with its own best
-    // catalyst and flux layout, against the ring as it is with its own. refQ: the ring now, so.
+    // The fluxes go first and the divines reroll the fluxed ring (a divine keeps each mod's element),
+    // then the catalyst: the layout and catalyst picked for the ring now hold for every outcome, and
+    // divines are judged by the qualitied figures. refQ: the ring now, fluxed and qualitied.
     const refQ = nowCats.length ? nowCats[0].o : ref;
-    const finish = t => nowCats.length ? bestCats([t])[0].o : withQ(t, null, 0);
+    const finish = t => nowCats.length ? withQ(fluxed(t, nowCats[0].lay), nowCats[0].tag, RING_QUALITY) : withQ(t, null, 0);
     const scoreQ = o => score(o) / score(refQ);
     const base = { key, belt, roll: true, corrupted, stats, now, ref, refQ, addMag, nowCats };
     if (!roll.length) return { ...base, sim: null };
@@ -518,7 +521,7 @@
     }
     const T = quantile(xs, 1 - 1 / TARGET_TRIES);
     const hit = ts.filter((t, s) => xs[s] >= T);
-    const cats = belt ? [] : bestCats(hit);
+    const cats = nowCats.length ? [{ ...nowCats[0], o: mean(hit.map(finish)) }] : [];
     const top = copy(fixed);
     for (const m of roll) put(top, m.kind, ringValue(m.kind, m.ranges.map(r => r[1])), m.type);
     return { ...base, sim: {
