@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.25';
+  const VERSION = '3.26';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -563,7 +563,7 @@
   // ---------- compact view (experimental): a small table, the explanations in tooltips ----------
   let compact = true;
   const tip = {
-    r: 'Perfect руна в каждый свободный сокет (b: сокет-баунд руна остаётся; add as: добавленный аттакспид)',
+    r: 'Perfect руна в каждый свободный сокет (b: сокет-баунд руна остаётся; as: добавленный аттакспид)',
     q: 'То же с заточкой выше',
     qa: 'Как есть, с заточкой выше',
     d: 'Средний итог одного дивайна',
@@ -600,7 +600,7 @@
   function compactRows(r, show, gain) {
     const rows = [], s = r.sim, hiQ = r.qTop > r.q, Q = `→ q${r.qTop}`;
     const within = n => Math.round((1 - Math.pow(1 - s.p, n)) * 100);
-    const rk = (r.sockets ? `r ${r.runePct}%×${r.sockets}` : 'r —') + (r.bound ? ' b' : '') + (r.addAS ? ` add as ${ADDED_AS[2]}%` : '') +
+    const rk = (r.sockets ? `r ${r.runePct}%×${r.sockets}` : 'r —') + (r.bound ? ' b' : '') + (r.addAS ? ` as ${ADDED_AS[2]}%` : '') +
       (r.q !== r.qNow ? ` q${r.q}` : '');
     const first = [];
     if (r.sockets || r.addAS || r.q !== r.qNow || r.bound) first.push([rk, show(r.nowR), gain(r.nowR, r.now), 'r']);

@@ -24,7 +24,7 @@ max         764                    → q25   789
 add as      до d
 ```
 
-- **r 20%×N**: a Perfect rune in every free socket (`b`: a socket-bound rune stays; `add as 15%`:
+- **r 20%×N**: a Perfect rune in every free socket (`b`: a socket-bound rune stays; `as 15%`:
   the attack speed mod the user adds). Then **→ q25**: the same at 25% quality. The listing's own DPS
   is on the site already, so the table leaves it out.
 - **d**: one divine on average. **d≥**: the target and the chance to reach it within 5 and 10 divines,
