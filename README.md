@@ -18,7 +18,7 @@ Hover over a row for what it means.
 
 ```
 r 20%×2   739                                → q25   764
-d         -1.2%   d≥   754   d~   764        → q25   790
+d         -1.2%   d≥   754 (714)   d~   764  → q25   790
 max       806                                → q25   832
 ```
 
@@ -27,8 +27,8 @@ Hover a figure for more.
 
 - **r 20%×N**: a Perfect rune in every free socket (`b`: a socket-bound rune stays; `as 15%`:
   the attack speed mod the user adds; its tooltip says whether to add it before divining or after).
-- **d**: one divine on average. **d≥**: the target (its tooltip: the chance to reach it within 5
-  and 10 divines, and the target when divining before runes and quality), or `уже выше` when
+- **d**: one divine on average. **d≥**: the target, and in brackets the target for the item as it is
+  (divining before runes and quality; its tooltip: the chance to reach the target within 5 and 10 divines), or `уже выше` when
   divining is not worth it. **d~**: the average result when stopping at the target.
 - **max**: every rerolled value at the top of its tier.
 - **→ q25**, always the last column: with runes; after divining (the runes' figure again when
