@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.38';
+  const VERSION = '3.39';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -378,7 +378,8 @@
     if ((m = text.match(/^\+\d+% to (Fire|Cold|Lightning) Resistance$/))) return 'res:' + m[1].toLowerCase();
     if (/^\+\d+% to all Elemental Resistances$/.test(text)) return 'res:fire,cold,lightning';
     if ((m = text.match(/^\+\d+% to (Fire|Cold|Lightning) and (Fire|Cold|Lightning) Resistances$/))) return 'res:' + m[1].toLowerCase() + ',' + m[2].toLowerCase();
-    if ((m = text.match(/^Adds \d+ to \d+ (Physical|Fire|Cold|Lightning|Chaos) Damage to Attacks$/))) return 'flat:' + m[1].toLowerCase() + ',attack';
+    // The game writes "Lightning damage to Attacks" (lower case).
+    if ((m = text.match(/^Adds \d+ to \d+ (Physical|Fire|Cold|Lightning|Chaos) Damage to Attacks$/i))) return 'flat:' + m[1].toLowerCase() + ',attack';
     if (/^\d+% increased Explicit Resistance Modifier magnitudes$/i.test(text)) return 'mag:';
     return null;
   }
@@ -411,12 +412,15 @@
     // tally: {res, chaos (implicit), resX, chaosX (explicit, before magnitudes), mag, flat,
     // tag: {fire: {res, chaos, flat}, ...}} of the values before quality.
     const RES = new Set(['res', 'chaos']);
-    const tally = () => ({ res: 0, resX: 0, chaos: 0, chaosX: 0, mag: 0, flat: 0, tag: {} });
-    const copy = f => ({ ...f, tag: Object.fromEntries(Object.entries(f.tag).map(([g, x]) => [g, { ...x }])) });
+    // sw: the explicit one-element resistance mods a Flux can turn into another element [{g, v}];
+    // keep: the elements of the ones it cannot (fractured).
+    const tally = () => ({ res: 0, resX: 0, chaos: 0, chaosX: 0, mag: 0, flat: 0, tag: {}, sw: [], keep: [] });
+    const copy = f => ({ ...f, tag: Object.fromEntries(Object.entries(f.tag).map(([g, x]) => [g, { ...x }])), sw: f.sw.map(x => ({ ...x })), keep: [...f.keep] });
     const put = (t, kind, v, type) => {
       const st = ringStat(kind);
       if (st === 'mag') { t.mag += v; return; }
       if (RES.has(st) && EXPLICIT(type)) t[st + 'X'] += v; else t[st] += v;
+      if (st === 'res' && EXPLICIT(type) && ringTags(kind).length === 1) (type === 'fractured' ? t.keep : t.sw).push(...(type === 'fractured' ? [ringTags(kind)[0]] : [{ g: ringTags(kind)[0], v }]));
       for (const g of ringTags(kind)) { (t.tag[g] = t.tag[g] || { res: 0, chaos: 0, flat: 0 })[st] += v; }
     };
     const withQ = (t, tag, q) => {
@@ -452,15 +456,46 @@
     // The catalyst that does most for resistances, and the one for flat damage (one entry when
     // they are the same): [{tag, name, o}], o the mean values with it over the tallies.
     const mean = o => Object.fromEntries(['res', 'chaos', 'flat'].map(k => [k, o.reduce((a, x) => a + x[k], 0) / o.length]));
+    // Fluxes (Chilling, Crackling, Blazing) turn an explicit fire, cold or lightning resistance mod
+    // into one of an element the item lacks; the value stays, the catalyst it takes changes. They
+    // work while the item lacks one of the three elements, picking the mod at random, so a few of
+    // them reach any layout of distinct elements. Implicit and fractured mods stay.
+    const ELS = ['fire', 'cold', 'lightning'], EL_RU = { fire: 'огонь', cold: 'холод', lightning: 'молния' };
+    const layouts = t => {
+      const n = t.sw.length, free = ELS.filter(g => !t.keep.includes(g));
+      if (!n || n + t.keep.length >= 3) return [null];
+      const out = [];
+      const go = (acc) => {
+        if (acc.length === n) { out.push(acc.every((g, j) => g === t.sw[j].g) ? null : acc); return; }
+        for (const g of free) if (!acc.includes(g)) go(acc.concat(g));
+      };
+      go([]);
+      return out;
+    };
+    const fluxed = (t, lay) => {
+      if (!lay) return t;
+      const o = copy(t);
+      o.sw.forEach((x, j) => {
+        o.tag[x.g].res -= x.v;
+        (o.tag[lay[j]] = o.tag[lay[j]] || { res: 0, chaos: 0, flat: 0 }).res += x.v;
+      });
+      return o;
+    };
+    const fluxTxt = (t, lay) => lay ? ' + флакс ' + t.sw.map((x, j) => x.g !== lay[j] ? `${EL_RU[x.g]}→${EL_RU[lay[j]]}` : '').filter(Boolean).join(', ') : '';
     const bestCats = ts => {
       const out = [];
       for (const k of stats) {
         let best = null;
-        for (const [tag, name] of CATALYSTS) {
-          const o = mean(ts.map(t => withQ(t, tag, RING_QUALITY)));
-          if (!best || o[k] > best.o[k]) best = { tag, name, o };
-        }
-        if (!out.some(c => c.tag === best.tag)) out.push(best);
+        for (const lay of layouts(ts[0]))
+          for (const [tag, name] of CATALYSTS) {
+            const o = mean(ts.map(t => withQ(fluxed(t, lay), tag, RING_QUALITY)));
+            // Best for this stat; on a tie the one better for all stats together (one catalyst and
+            // flux layout can serve both); a flux only when it adds something.
+            const e = 1e-9, better = !best || o[k] > best.o[k] + e ||
+              (o[k] > best.o[k] - e && score(o) > score(best.o) + e);
+            if (better) best = { tag, name: name + fluxTxt(ts[0], lay), o, lay };
+          }
+        if (!out.some(c => c.tag === best.tag && String(c.lay) === String(best.lay))) out.push(best);
       }
       return out;
     };
@@ -482,7 +517,7 @@
     for (const m of roll) put(top, m.kind, ringValue(m.kind, m.ranges.map(r => r[1])), m.type);
     return { ...base, sim: {
       T, p: hit.length / SAMPLES, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, end: mean(hit.map(t => withQ(t, null, 0))), cats,
-      best: cats.length ? cats.map(c => withQ(top, c.tag, RING_QUALITY)) : [withQ(top, null, 0)] } };
+      best: cats.length ? cats.map(c => withQ(fluxed(top, c.lay), c.tag, RING_QUALITY)) : [withQ(top, null, 0)] } };
   }
 
   // Rings and belts in the compact table: as it is (belts: with the magnitudes mod added) and with

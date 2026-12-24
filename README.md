@@ -38,6 +38,13 @@ Armour shows the same rows with one figure per defence. Rings show their resista
 the same way, the best catalyst named in the first row and `→ q20` with it as the last column;
 belts count the magnitudes mod added (`+ magnitudes 25%`) and have no catalyst column.
 
+Rings: the catalyst is picked together with Flux orbs (Chilling, Crackling, Blazing). A flux turns an
+explicit fire, cold or lightning resistance mod into one of an element the item lacks (implicit and
+fractured mods stay), so a resistance can be moved to the element the catalyst raises: an implicit fire
+resistance, all resistances and a cold one become fire with Xoph's, say. The extension tries every layout
+fluxes can reach and names the flux beside the catalyst: `Xoph's (огонь) + флакс холод→огонь`. The mod a
+flux turns is random, so it can take more than one.
+
 ### Long text
 
 ```
