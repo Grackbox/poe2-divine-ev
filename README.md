@@ -46,6 +46,10 @@ resistance, all resistances and a cold one become fire with Xoph's, say. The ext
 fluxes can reach and names the flux beside the catalyst: `Xoph's (огонь) + флакс холод→огонь`. The mod a
 flux turns is random, so it can take more than one.
 
+Divines on a ring are judged the same way: each outcome with its own best catalyst and flux layout,
+against the ring as it is with its own. So the ring's target (`d≥`) is in qualitied figures, like the
+catalyst column, while `d~` is the result before the catalyst.
+
 ### Long text
 
 ```

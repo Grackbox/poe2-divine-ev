@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.41';
+  const VERSION = '3.42';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -502,14 +502,19 @@
     };
     // Corrupted rings keep their quality; belts are not qualitied here.
     const nowCats = corrupted || belt ? [] : bestCats([all]);
-    const base = { key, belt, roll: true, corrupted, stats, now, ref, addMag, nowCats };
+    // Divines are judged by what the ring gives once qualitied: each outcome with its own best
+    // catalyst and flux layout, against the ring as it is with its own. refQ: the ring now, so.
+    const refQ = nowCats.length ? nowCats[0].o : ref;
+    const finish = t => nowCats.length ? bestCats([t])[0].o : withQ(t, null, 0);
+    const scoreQ = o => score(o) / score(refQ);
+    const base = { key, belt, roll: true, corrupted, stats, now, ref, refQ, addMag, nowCats };
     if (!roll.length) return { ...base, sim: null };
 
     const xs = new Float64Array(SAMPLES), ts = [];
     for (let s = 0; s < SAMPLES; s++) {
       const t = copy(fixed);
       for (const m of roll) put(t, m.kind, ringValue(m.kind, m.ranges.map(([lo, hi]) => rint(lo, hi))), m.type);
-      ts.push(t); xs[s] = score(withQ(t, null, 0));
+      ts.push(t); xs[s] = scoreQ(finish(t));
     }
     const T = quantile(xs, 1 - 1 / TARGET_TRIES);
     const hit = ts.filter((t, s) => xs[s] >= T);
@@ -518,6 +523,7 @@
     for (const m of roll) put(top, m.kind, ringValue(m.kind, m.ranges.map(r => r[1])), m.type);
     return { ...base, sim: {
       T, p: hit.length / SAMPLES, mean: xs.reduce((a, b) => a + b, 0) / SAMPLES, end: mean(hit.map(t => withQ(t, null, 0))), cats,
+      endQ: cats.length ? cats[0].o : mean(hit.map(t => withQ(t, null, 0))),
       best: cats.length ? cats.map(c => withQ(fluxed(top, c.lay), c.tag, RING_QUALITY)) : [withQ(top, null, 0)] } };
   }
 
@@ -545,17 +551,18 @@
     if (r.corrupted) { rows.push([['коррапт', '—', '', 'Коррапт: дивайнить и затачивать нельзя'], none, none]); return table(rows); }
     if (!s) { rows.push([['d', '—', 'нечего роллить', 'd'], none, none]); return table(rows); }
     const within = n => Math.round((1 - Math.pow(1 - s.p, n)) * 100);
-    const target = r.stats.map(k => val(k, r.ref[k] * s.T)).join(' · ');
+    // The target is in qualitied figures (the catalyst column), as divines are judged by them.
+    const target = r.stats.map(k => val(k, r.refQ[k] * s.T)).join(' · ');
     const one = fmt((s.mean - 1) * 100);
     rows.push(go
-      ? [['d', one, '', 'd'], ['d≥', target, '', `${tip.dT}: ${within(5)}% за 5, ${within(10)}% за 10`], ['d~', show(s.end), '', 'dE']]
+      ? [['d', one, '', 'd'], ['d≥', target, '', `${tip.dT}${hasQ ? ' (с катализатором и флаксом под каждый исход)' : ''}: ${within(5)}% за 5, ${within(10)}% за 10`], ['d~', show(s.end), '', 'dE']]
           .concat(hasQ ? q(s.cats, 'Итог дивайнов с катализатором', true) : [])
       : [['d', one, '', 'd'], ['d≥', target, 'уже выше', 'no'], none].concat(hasQ ? q(r.nowCats, 'Как есть, с катализатором', true) : []));
     rows.push(hasQ
       ? [['max', '', '', 'max'], none, none, [Q, show(s.best[0]), '', `${tip.max}, с катализатором. ${s.best.map(show).join(' или ')}`]]
       : [['max', show(s.best[0]), '', 'max'], none, none]);
-    const avg = o => (r.stats.reduce((a, k) => a + o[k] / r.ref[k], 0) / r.stats.length - 1) * 100;
-    return table(rows, go && avg(s.end) >= GOOD ? 'good' : !go ? 'bad' : '');
+    const avg = o => (r.stats.reduce((a, k) => a + o[k] / r.refQ[k], 0) / r.stats.length - 1) * 100;
+    return table(rows, go && avg(s.endQ) >= GOOD ? 'good' : !go ? 'bad' : '');
   }
 
   function badgeRoll(r) {
@@ -581,7 +588,7 @@
     const s = r.sim, p = s.p;
     const within = n => Math.round((1 - Math.pow(1 - p, n)) * 100);
     const go = s.T > 1;
-    const tgt = r.stats.map(k => `${NAME[k]} ≥ ${val(k, r.ref[k] * s.T)}`).join(' и ');
+    const tgt = r.stats.map(k => `${NAME[k]} ≥ ${val(k, r.refQ[k] * s.T)}`).join(' и ') + (r.nowCats.length ? ` (с кв.${RING_QUALITY}%)` : '');
     d.innerHTML = head + `<br>Дивайн 1×: <b>${fmt((s.mean - 1) * 100)}</b> · ` +
       (go ? `цель${s.cats.length ? ' без заточки' : ''}: ` + (r.stats.length > 1
               ? `в среднем <b>${fmt((s.T - 1) * 100)}</b> (например ${tgt})`
@@ -590,7 +597,7 @@
           : `<b>дивайнить не стоит</b>: уже выше цели`) +
       (s.cats.length ? `<br>После дивайнов с заточкой: ${qAll(s.cats)}` : '') +
       ` · <span style="opacity:.75">потолок ${s.best.map(show).join(' или ')}</span>`;
-    if (go && avg(s.end) >= GOOD) d.classList.add('good');
+    if (go && (r.stats.reduce((a, k) => a + s.endQ[k] / r.refQ[k], 0) / r.stats.length - 1) * 100 >= GOOD) d.classList.add('good');
     else if (!go) d.classList.add('bad');
     return d;
   }
