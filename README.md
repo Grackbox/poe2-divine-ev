@@ -151,3 +151,9 @@ Critical strikes are not modelled.
 2. Open `chrome://extensions` (`vivaldi://extensions` in Vivaldi) and turn on Developer mode.
 3. Click "Load unpacked" and pick the unpacked folder.
 4. Reload the trade page.
+
+## Update
+
+Run `update.bat` in the extension's folder. It downloads the latest version from GitHub over the
+files there (in a git clone it runs `git pull` instead). The extension checks its folder once a
+minute and reloads itself when the version there changed; then reload the trade page.
