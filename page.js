@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.21';
+  const VERSION = '3.22';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -86,9 +86,9 @@
     return out;
   }
 
-  // A corrupted item cannot be divined, qualitied or given sockets: only its runes can be swapped.
+  // A corrupted item ("Corrupted" or "Twice Corrupted") cannot be divined, qualitied or given sockets: only its runes can be swapped.
   const isCorrupted = row => [...row.querySelectorAll('.item-popup *')]
-    .some(e => !e.childElementCount && e.textContent.trim() === 'Corrupted');
+    .some(e => !e.childElementCount && /^(Twice )?Corrupted$/i.test(e.textContent.trim()));
   // A socket-bound rune holds its socket (poe2db's Socket-bound socketables): one that grants a
   // skill or a trigger; Aldur's conversion runes ("Forged by the Passion of Aldur", "Transforms all
   // ... modifiers"); the Warp runes ("Can roll Chronomancy modifiers", "Can have 1 additional

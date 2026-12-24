@@ -52,7 +52,7 @@ A Perfect rune there is +20% increased Armour, Evasion and Energy Shield. With t
 the target is their average change, each relative to its own value. Quality is taken to
 multiply defences on its own, as it does weapon damage.
 
-Corrupted items cannot be divined, qualitied or given new sockets: for them the extension
+Corrupted items (Twice Corrupted too) cannot be divined, qualitied or given new sockets: for them the extension
 only swaps the runes in the sockets they already have.
 
 Green: the average result is at least 5% above the DPS with Perfect runes. Red: the weapon

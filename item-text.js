@@ -57,7 +57,7 @@
       let m;
       if (!line || /^-+$/.test(line)) { header = null; continue; }
       if ((m = line.match(/^\{\s*(.*?)\s*\}$/))) { header = m[1]; continue; }
-      if (line === 'Corrupted') { popup.append(el('div', null, 'Corrupted')); continue; }
+      if (/^(Twice )?Corrupted$/i.test(line)) { popup.append(el('div', null, line)); continue; }
       if (!header) {
         // "Quality: +20%", or on rings and amulets "Quality (Fire Modifiers): +12%".
         if ((m = line.match(/^(Quality(?: \([\w ]+\))?): \+?(\d+)%/i))) { popup.append(prop('quality', m[1], `+${m[2]}%`)); continue; }
