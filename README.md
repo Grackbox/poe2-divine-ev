@@ -17,15 +17,15 @@ The popup's **компактная таблица** checkbox switches between th
 Hover over a row for what it means.
 
 ```
-r 20%×2   739                                → q25   764
-d         -1.2%   d≥   754 (714)   d~   764  → q25   790
-max       806                                → q25   832
+r      805 │ (20%×1 as 15%)        │ → q25  831
+d    -1.2% │ d≥ 821   │ d~ 833     │ → q25 [860]
+max    879 │                       │ → q25  908
 ```
 
 Three rows: the runes, divining, the ceiling. The listing's own DPS is on the site already.
 Hover a figure for more.
 
-- **r 20%×N**: a Perfect rune in every free socket (`b`: a socket-bound rune stays; `as 15%`:
+- **r** (details in brackets): a Perfect rune in each of the N free sockets, `20%×N` (`b`: a socket-bound rune stays; `as 15%`:
   the attack speed mod the user adds; its tooltip says whether to add it before divining or after).
 - **d**: one divine on average. **d≥**: the target, and in brackets the target for the item as it is
   (divining before runes and quality; its tooltip: the chance to reach the target within 5 and 10 divines), or `уже выше` when

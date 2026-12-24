@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.34';
+  const VERSION = '3.35';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -585,7 +585,15 @@
       const tr = document.createElement('tr');
       // Three cells a segment: the label (its second part smaller), the figure (right-aligned, so
       // figures line up), the note. Segments after the first start with a dividing line.
-      segs.forEach(([k, v, x, h, box], i) => {
+      segs.forEach((seg, i) => {
+        // {note, span, h}: one cell across `span` segments (the runes' details in the empty middle).
+        if (!Array.isArray(seg)) {
+          const e = tr.appendChild(document.createElement('td'));
+          e.className = 'n sep'; e.setAttribute('colspan', seg.span * 3); e.textContent = seg.note;
+          if (seg.h) e.title = tip[seg.h] || seg.h;
+          return;
+        }
+        const [k, v, x, h, box] = seg;
         const td = c => { const e = tr.appendChild(document.createElement('td')); e.className = c; if (h) e.title = tip[h] || h; return e; };
         const kc = td(i ? 'k sep' : 'k');
         const [k1, k2] = Array.isArray(k) ? k : [k];
@@ -611,10 +619,11 @@
     const none = ['', '', '', null];
     const q = (v, h, box) => hiQ ? [[Q, v, '', h, box]] : [];
     const within = n => Math.round((1 - Math.pow(1 - s.p, n)) * 100);
-    const rk = ['r', ((r.sockets ? `${r.runePct}%×${r.sockets}` : '—') + (r.bound ? ' b' : '') + (r.addAS ? ` as ${ADDED_AS[2]}%` : '') +
-      (r.q !== r.qNow ? ` q${r.q}` : ''))];
+    // The runes' details go in the first row's empty middle, which keeps the first column narrow.
+    const rk = (r.sockets ? `${r.runePct}%×${r.sockets}` : '—') + (r.bound ? ' b' : '') + (r.addAS ? ` as ${ADDED_AS[2]}%` : '') +
+      (r.q !== r.qNow ? ` q${r.q}` : '');
     const rTip = tip.r + (r.asWhen ? `. Аттакспид добавлять ${r.asWhen === 'after' ? 'после дивайнов' : 'до дивайнов'}` : '');
-    const rows = [[[rk, show(r.nowR), '', rTip], none, none].concat(q(show(r.nowQ), 'q'))];
+    const rows = [[['r', show(r.nowR), '', rTip], { note: `(${rk})`, span: 2, h: rTip }].concat(q(show(r.nowQ), 'q'))];
     if (r.corrupted) { rows.push([['коррапт', '—', '', 'c'], none, none]); return rows; }
     if (!s) { rows.push([['d', '—', 'нечего роллить', 'd'], none, none].concat(q(show(r.nowQ), 'qa'))); return rows; }
     const dT = `${tip.dT}: ${within(5)}% за 5, ${within(10)}% за 10` + (r.targetN ? `. В скобках: цель, если дивайнишь до рун и заточки` : '');
@@ -736,10 +745,10 @@
       .dev-c table{border-collapse:collapse}
       .dev-c td{padding:0 4px;white-space:nowrap;vertical-align:baseline;cursor:help}
       .dev-c td.k{opacity:.7;padding-left:0}
-      .dev-c td.k small{font-size:12px}
       .dev-c td.sep{border-left:1px solid rgba(255,255,255,.18);padding-left:8px}
       .dev-c td.v{text-align:right}
       .dev-c td.x{opacity:.75;padding-right:8px}
+      .dev-c td.n{opacity:.75;font-size:13px}
       .dev-c td.box{outline:1px solid #d9a441;outline-offset:-1px}`;
     (document.head || document.documentElement).appendChild(s);
   }
