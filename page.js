@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.37';
+  const VERSION = '3.38';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -485,7 +485,40 @@
       best: cats.length ? cats.map(c => withQ(top, c.tag, RING_QUALITY)) : [withQ(top, null, 0)] } };
   }
 
+  // Rings and belts in the compact table: as it is (belts: with the magnitudes mod added) and with
+  // the best catalyst; divining; the ceiling. The catalyst column is the last, as q25 is for weapons.
+  function badgeRollCompact(r) {
+    const SH = { res: 'res', chaos: 'chaos', flat: 'flat' };
+    const val = (k, v) => k === 'flat' ? v.toFixed(1) : R(v) + '%';
+    const show = o => r.stats.map(k => (r.stats.length > 1 ? SH[k] + ' ' : '') + val(k, o[k])).join(' / ');
+    if (!r.stats.length) return table([[[r.belt ? 'пояс' : 'кольцо', '—', 'нет резистов' + (r.belt ? '' : ' и флата'), null]]]);
+    const none = ['', '', '', null];
+    const s = r.sim, go = s && s.T > 1;
+    const catsTip = cats => cats.map(c => `${c.name}: ${show(c.o)}`).join('; ');
+    const Q = `→ q${RING_QUALITY}`;
+    const q = (cats, h, box) => cats && cats.length ? [[Q, show(cats[0].o), '', `${tip[h] || h}. ${catsTip(cats)}`, box]] : [];
+    const hasQ = !r.belt && !r.corrupted && r.nowCats.length;
+    const mid = r.addMag ? `+ magnitudes ${BELT_MAG[2]}%` : hasQ ? r.nowCats.map(c => c.name).join(' / ') : '';
+    const rows = [[['now', show(r.ref), '', r.addMag ? `С модом «Explicit Resistance magnitudes» ${BELT_MAG[2]}%: добавлять до дивайнов` : 'Как есть'],
+      { note: mid, span: 2, h: hasQ ? 'Катализатор, который даёт больше всего' : null }].concat(hasQ ? q(r.nowCats, 'Как есть, с катализатором') : [])];
+    if (r.corrupted) { rows.push([['коррапт', '—', '', 'Коррапт: дивайнить и затачивать нельзя'], none, none]); return table(rows); }
+    if (!s) { rows.push([['d', '—', 'нечего роллить', 'd'], none, none]); return table(rows); }
+    const within = n => Math.round((1 - Math.pow(1 - s.p, n)) * 100);
+    const target = r.stats.map(k => (r.stats.length > 1 ? SH[k] + ' ' : '') + val(k, r.ref[k] * s.T)).join(' / ');
+    const one = fmt((s.mean - 1) * 100);
+    rows.push(go
+      ? [['d', one, '', 'd'], ['d≥', target, '', `${tip.dT}: ${within(5)}% за 5, ${within(10)}% за 10`], ['d~', show(s.end), '', 'dE']]
+          .concat(hasQ ? q(s.cats, 'Итог дивайнов с катализатором', true) : [])
+      : [['d', one, '', 'd'], ['d≥', target, 'уже выше', 'no'], none].concat(hasQ ? q(r.nowCats, 'Как есть, с катализатором', true) : []));
+    rows.push(hasQ
+      ? [['max', '', '', 'max'], none, none, [Q, show(s.best[0]), '', `${tip.max}, с катализатором. ${s.best.map(show).join(' или ')}`]]
+      : [['max', show(s.best[0]), '', 'max'], none, none]);
+    const avg = o => (r.stats.reduce((a, k) => a + o[k] / r.ref[k], 0) / r.stats.length - 1) * 100;
+    return table(rows, go && avg(s.end) >= GOOD ? 'good' : !go ? 'bad' : '');
+  }
+
   function badgeRoll(r) {
+    if (compact) return badgeRollCompact(r);
     const d = document.createElement('div');
     d.className = 'divine-ev';
     if (!r.stats.length) { d.textContent = r.belt ? 'Пояс: нет резистов' : 'Кольцо: нет резистов и флатового урона к атакам'; return d; }

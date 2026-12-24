@@ -34,7 +34,9 @@ Hover a figure for more.
 - **→ q25**, always the last column: with runes; after divining (the runes' figure again when
   divining is not worth it); the ceiling. The one after divining is framed.
 
-Armour shows the same rows with one figure per defence. Rings and belts keep the long text.
+Armour shows the same rows with one figure per defence. Rings show their resistances (and flat damage)
+the same way, the best catalyst named in the first row and `→ q20` with it as the last column;
+belts count the magnitudes mod added (`+ magnitudes 25%`) and have no catalyst column.
 
 ### Long text
 
