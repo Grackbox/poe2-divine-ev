@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.28';
+  const VERSION = '3.29';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -570,6 +570,7 @@
     dT: 'Цель: дивайнить, пока не дойдёшь; шанс дойти за 5 и за 10 дивайнов',
     dTN: 'Цель, если дивайнишь до рун и заточки',
     dE: 'Средний итог, когда остановился на цели',
+    dEQ: 'Итог дивайнов с заточкой выше',
     no: 'Предмет уже выше цели: дивайнить не стоит',
     max: 'Все роллы в топе своих тиров',
     as: 'Аттакспид 12-18%: добавлять до дивайнов или после',
@@ -603,25 +604,24 @@
     return d;
   }
   // The same rows for a weapon (one figure) and an armour (one figure per defence). The listing's
-  // own figure is on the site already, so the table starts from the runes.
-  function compactRows(r, show, gain) {
-    const rows = [], s = r.sim, hiQ = r.qTop > r.q, Q = `→ q${r.qTop}`;
+  // own figure is on the site already, so the table starts from the runes. Three columns; the last
+  // is always the 25% quality figure: with runes, after divining (the runes' figure again when
+  // divining is not worth it), and the ceiling.
+  function compactRows(r, show) {
+    const rows = [], s = r.sim, hiQ = r.qTop > r.q && !r.corrupted, Q = `→ q${r.qTop}`;
+    const none = ['', '', '', null];
+    const q = (v, h) => hiQ ? [[Q, v, '', h]] : [];
     const within = n => Math.round((1 - Math.pow(1 - s.p, n)) * 100);
     const rk = (r.sockets ? `r ${r.runePct}%×${r.sockets}` : 'r —') + (r.bound ? ' b' : '') + (r.addAS ? ` as ${ADDED_AS[2]}%` : '') +
       (r.q !== r.qNow ? ` q${r.q}` : '');
-    const first = [];
-    if (r.sockets || r.addAS || r.q !== r.qNow || r.bound) first.push([rk, show(r.nowR), '', 'r']);
-    if (hiQ && !r.corrupted) first.push([first.length ? Q : `q${r.qTop}`, show(r.nowQ), '', first.length ? 'q' : 'qa']);
-    if (first.length) rows.push(first);
-    if (r.corrupted) { rows.push([['коррапт', '—', '', 'c']]); return rows; }
-    if (!s) { rows.push([['d', '—', 'нечего роллить', 'd']]); return rows; }
-    rows.push([['d', r.one, '', 'd'], r.go ? ['d≥', r.target, `${within(5)}%/5 · ${within(10)}%/10`, 'dT'] : ['d≥', r.target, 'уже выше', 'no']]);
-    if (r.go) {
-      if (r.targetN) rows.push([['d≥ до r/q', r.targetN, '', 'dTN']]);
-      rows.push([['d~', show(s.end), '', 'dE']].concat(hiQ ? [[Q, show(s.endQ), '', 'q']] : []));
-    }
-    // The ceiling without the 25% figure: a q25 figure belongs to the divined result only.
-    rows.push([['max', show(s.best), '', 'max']]);
+    const one = s ? ['d', r.one, '', 'd'] : none;
+    rows.push([[rk, show(r.nowR), '', 'r'], one].concat(q(show(r.nowQ), 'q')));
+    if (r.corrupted) { rows.push([['коррапт', '—', '', 'c'], none]); return rows; }
+    if (!s) { rows.push([['d', '—', 'нечего роллить', 'd'], none].concat(q(show(r.nowQ), 'qa'))); return rows; }
+    if (r.go) rows.push([['d≥', r.target, `${within(5)}%/5 · ${within(10)}%/10`, 'dT'], ['d~', show(s.end), '', 'dE']].concat(q(show(s.endQ), 'dEQ')));
+    else rows.push([['d≥', r.target, 'уже выше', 'no'], none].concat(q(show(r.nowQ), 'qa')));
+    if (r.go && r.targetN) rows.push([['d≥ до r/q', r.targetN, '', 'dTN'], none]);
+    rows.push([['max', show(s.best), '', 'max'], none].concat(q(show(s.bestQ), 'max')));
     if (r.asWhen) rows.push([['add as', r.asWhen === 'after' ? 'после d' : 'до d', '', 'as']]);
     return rows;
   }
@@ -632,7 +632,7 @@
       runePct: RUNE_PP, phys: `ф ${R(r.now.phys)} · э ${R(r.now.ele)}`, go,
       one: s ? fmt(pct(s.mean, r.start)) : '', target: s ? String(R(s.T)) : '',
       targetN: s && go && R(s.TN) !== R(s.T) ? String(R(s.TN)) : '' });
-    const rows = compactRows(x, o => String(R(o.total !== undefined ? o.total : o)), (a, b) => fmt(pct(a.total !== undefined ? a.total : a, b.total)));
+    const rows = compactRows(x, o => String(R(o.total !== undefined ? o.total : o)));
     return table(rows, s && !r.corrupted ? (go && pct(s.end, r.nowR.total) >= GOOD ? 'good' : !go ? 'bad' : '') : '');
   }
   function badgeArmourCompact(r) {
@@ -644,7 +644,7 @@
       target: s ? r.stats.map(st => `${SHORT[st]} ${R(r.nowR[st] * s.T)}`).join(' / ') : '' });
     const tn = s ? r.stats.map(st => `${SHORT[st]} ${R(r.asIs[st] * s.TN)}`).join(' / ') : '';
     x.targetN = s && go && tn !== x.target ? tn : '';
-    const rows = compactRows(x, show, avg);
+    const rows = compactRows(x, show);
     const goodEnd = s && go && (r.stats.reduce((a, st) => a + s.end[st] / r.nowR[st], 0) / r.stats.length - 1) * 100 >= GOOD;
     return table(rows, s && !r.corrupted ? (goodEnd ? 'good' : !go ? 'bad' : '') : '');
   }
