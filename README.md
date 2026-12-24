@@ -32,7 +32,7 @@ Hover a figure for more.
   divining is not worth it. **d~**: the average result when stopping at the target.
 - **max**: every rerolled value at the top of its tier. Grey in the middle (weapons and armour): the same ceiling with the runes and quality the item has now.
 
-A popup option, "таблица справа от предмета", puts the compact table in the empty space right of the item instead of under it; each row's icon and item move left, into the empty space left of the icon, as far as the table needs to fit in the row.
+A popup option, "таблица справа от предмета", puts the compact table in the empty space right of the item instead of under it; the row moves left in the results (and, if that is not enough, its icon and item within the row) as far as the table needs to fit in the results panel.
 - **→ q25**, always the last column: with runes; after divining (the runes' figure again when
   divining is not worth it); the ceiling. The one after divining is framed.
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PoE2 Trade: Divine EV",
-  "version": "3.54",
+  "version": "3.55",
   "description": "Divine Orb expected value for weapons, armour (body, helmet, gloves, boots), rings and belts: under pathofexile2.com/trade listings, and for an item pasted from the game in the toolbar popup.",
   "content_scripts": [
     {
