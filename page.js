@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.52';
+  const VERSION = '3.53';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -849,11 +849,33 @@
     (document.head || document.documentElement).appendChild(s);
   }
 
+  // With the table right of the item: the results' centred block (the outermost one above the rows
+  // with room left of it in its parent) moves left as far as the tables need and that room allows.
+  let shifted = null;
+  function fit() {
+    const bs = side ? [...document.querySelectorAll('.divine-ev.dev-side')] : [];
+    let wrap = null;
+    if (bs.length)
+      for (let e = bs[0].closest('div.row'); e && e !== document.body && e !== document.documentElement; e = e.parentElement)
+        if (e.getBoundingClientRect().left - (parseFloat(e.style.left) || 0) - e.parentElement.getBoundingClientRect().left > 40) wrap = e;
+    if (shifted && shifted !== wrap) { shifted.style.removeProperty('left'); if (shifted.dataset.devPos) shifted.style.removeProperty('position'); delete shifted.dataset.devPos; shifted = null; }
+    if (!wrap) return;
+    const cur = parseFloat(wrap.style.left) || 0, w = wrap.getBoundingClientRect(), p = wrap.parentElement.getBoundingClientRect();
+    const need = Math.max(...bs.map(b => b.getBoundingClientRect().right)) - cur - p.right + 12;
+    const shift = Math.max(0, Math.min(need, w.left - cur - p.left - 8));
+    if (Math.abs(-shift - cur) < 1) return;
+    if (getComputedStyle(wrap).position === 'static') { wrap.style.position = 'relative'; wrap.dataset.devPos = '1'; }
+    wrap.style.left = -shift + 'px';
+    shifted = wrap;
+  }
+  addEventListener('resize', () => { try { fit(); } catch (e) { console.warn(TAG, e); } });
+
   let queued = false;
   function scan() {
     queued = false;
     addStyle();
     document.querySelectorAll('div.row[data-id]').forEach(row => { try { paint(row); } catch (e) { console.warn(TAG, e); } });
+    try { fit(); } catch (e) { console.warn(TAG, e); }
   }
   if (store) {
     const settled = () => { repaint(); if (window.DivineEV && window.DivineEV.onSettings) window.DivineEV.onSettings(); };
