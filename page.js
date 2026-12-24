@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.31';
+  const VERSION = '3.32';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -583,13 +583,13 @@
     const t = document.createElement('table');
     for (const segs of rows) {
       const tr = document.createElement('tr');
-      for (const [k, v, x, h] of segs) {
+      for (const [k, v, x, h, box] of segs) {
         const td = c => { const e = tr.appendChild(document.createElement('td')); e.className = c; if (h) e.title = tip[h] || h; return e; };
         td('k').textContent = k;
         // The note sits right after the figure: a gain (+24.5%) in ochre, other notes dimmed.
         const b = document.createElement('b');
         b.textContent = v;
-        const c = td('v');
+        const c = td(box ? 'v box' : 'v');
         c.append(b);
         if (x) {
           const n = document.createElement('span');
@@ -610,7 +610,7 @@
   function compactRows(r, show) {
     const s = r.sim, hiQ = r.qTop > r.q && !r.corrupted, Q = `→ q${r.qTop}`;
     const none = ['', '', '', null];
-    const q = (v, h) => hiQ ? [[Q, v, '', h]] : [];
+    const q = (v, h, box) => hiQ ? [[Q, v, '', h, box]] : [];
     const within = n => Math.round((1 - Math.pow(1 - s.p, n)) * 100);
     const rk = (r.sockets ? `r ${r.runePct}%×${r.sockets}` : 'r —') + (r.bound ? ' b' : '') + (r.addAS ? ` as ${ADDED_AS[2]}%` : '') +
       (r.q !== r.qNow ? ` q${r.q}` : '');
@@ -620,8 +620,8 @@
     if (!s) { rows.push([['d', '—', 'нечего роллить', 'd'], none, none].concat(q(show(r.nowQ), 'qa'))); return rows; }
     const dT = `${tip.dT}: ${within(5)}% за 5, ${within(10)}% за 10` + (r.targetN ? `. Если дивайнишь до рун и заточки: ${r.targetN}` : '');
     rows.push(r.go
-      ? [['d', r.one, '', 'd'], ['d≥', r.target, '', dT], ['d~', show(s.end), '', 'dE']].concat(q(show(s.endQ), 'dEQ'))
-      : [['d', r.one, '', 'd'], ['d≥', r.target, 'уже выше', 'no'], none].concat(q(show(r.nowQ), 'qa')));
+      ? [['d', r.one, '', 'd'], ['d≥', r.target, '', dT], ['d~', show(s.end), '', 'dE']].concat(q(show(s.endQ), 'dEQ', true))
+      : [['d', r.one, '', 'd'], ['d≥', r.target, 'уже выше', 'no'], none].concat(q(show(r.nowQ), 'qa', true)));
     rows.push([['max', show(s.best), '', 'max'], none, none].concat(q(show(s.bestQ), 'max')));
     return rows;
   }
@@ -738,6 +738,7 @@
       .dev-c td{padding:0 10px 0 0;white-space:nowrap;vertical-align:baseline;cursor:help}
       .dev-c td.k{opacity:.7}
       .dev-c td.v{padding-right:18px}
+      .dev-c td.box{outline:1px solid #d9a441;outline-offset:-1px;padding:0 6px}
       .dev-c .g{color:#d9a441}
       .dev-c .n{opacity:.75}`;
     (document.head || document.documentElement).appendChild(s);

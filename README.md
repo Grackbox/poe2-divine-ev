@@ -32,7 +32,7 @@ Hover a figure for more.
   divining is not worth it. **d~**: the average result when stopping at the target.
 - **max**: every rerolled value at the top of its tier.
 - **→ q25**, always the last column: with runes; after divining (the runes' figure again when
-  divining is not worth it); the ceiling.
+  divining is not worth it); the ceiling. The one after divining is framed.
 
 Armour shows the same rows with one figure per defence. Rings and belts keep the long text.
 
