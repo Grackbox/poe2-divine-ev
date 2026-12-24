@@ -17,10 +17,10 @@ The popup's **компактная таблица** checkbox switches between th
 Hover over a row for what it means.
 
 ```
-r 20%×1     700   +0.0%            → q25   723   +3.2%
-d           -1.3%                  d≥      713   54%/5 · 79%/10
-d~          723   +3.3%            → q25   747   +6.7%
-max         764                    → q25   789
+r 20%×1     700     → q25   723
+d           -1.3%   d≥      713 54%/5 · 79%/10
+d~          723     → q25   747
+max         764
 add as      до d
 ```
 

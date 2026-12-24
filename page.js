@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.27';
+  const VERSION = '3.28';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -610,17 +610,18 @@
     const rk = (r.sockets ? `r ${r.runePct}%×${r.sockets}` : 'r —') + (r.bound ? ' b' : '') + (r.addAS ? ` as ${ADDED_AS[2]}%` : '') +
       (r.q !== r.qNow ? ` q${r.q}` : '');
     const first = [];
-    if (r.sockets || r.addAS || r.q !== r.qNow || r.bound) first.push([rk, show(r.nowR), gain(r.nowR, r.now), 'r']);
-    if (hiQ && !r.corrupted) first.push([first.length ? Q : `q${r.qTop}`, show(r.nowQ), gain(r.nowQ, r.now), first.length ? 'q' : 'qa']);
+    if (r.sockets || r.addAS || r.q !== r.qNow || r.bound) first.push([rk, show(r.nowR), '', 'r']);
+    if (hiQ && !r.corrupted) first.push([first.length ? Q : `q${r.qTop}`, show(r.nowQ), '', first.length ? 'q' : 'qa']);
     if (first.length) rows.push(first);
     if (r.corrupted) { rows.push([['коррапт', '—', '', 'c']]); return rows; }
     if (!s) { rows.push([['d', '—', 'нечего роллить', 'd']]); return rows; }
     rows.push([['d', r.one, '', 'd'], r.go ? ['d≥', r.target, `${within(5)}%/5 · ${within(10)}%/10`, 'dT'] : ['d≥', r.target, 'уже выше', 'no']]);
     if (r.go) {
       if (r.targetN) rows.push([['d≥ до r/q', r.targetN, '', 'dTN']]);
-      rows.push([['d~', show(s.end), gain(s.end, r.nowR), 'dE']].concat(hiQ ? [[Q, show(s.endQ), gain(s.endQ, r.now), 'q']] : []));
+      rows.push([['d~', show(s.end), '', 'dE']].concat(hiQ ? [[Q, show(s.endQ), '', 'q']] : []));
     }
-    rows.push([['max', show(s.best), '', 'max']].concat(hiQ ? [[Q, show(s.bestQ), '', 'q']] : []));
+    // The ceiling without the 25% figure: a q25 figure belongs to the divined result only.
+    rows.push([['max', show(s.best), '', 'max']]);
     if (r.asWhen) rows.push([['add as', r.asWhen === 'after' ? 'после d' : 'до d', '', 'as']]);
     return rows;
   }
