@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.30';
+  const VERSION = '3.31';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -603,26 +603,26 @@
     d.append(t);
     return d;
   }
-  // The same rows for a weapon (one figure) and an armour (one figure per defence). The listing's
-  // own figure is on the site already, so the table starts from the runes. Three columns; the last
-  // is always the 25% quality figure: with runes, after divining (the runes' figure again when
-  // divining is not worth it), and the ceiling.
+  // The same rows for a weapon (one figure) and an armour (one figure per defence), three of them:
+  // the runes, divining, the ceiling. The listing's own figure is on the site already. The last
+  // column is always the 25% quality figure (after divining: the runes' one again when divining is
+  // not worth it). Details go in the tooltips.
   function compactRows(r, show) {
-    const rows = [], s = r.sim, hiQ = r.qTop > r.q && !r.corrupted, Q = `→ q${r.qTop}`;
+    const s = r.sim, hiQ = r.qTop > r.q && !r.corrupted, Q = `→ q${r.qTop}`;
     const none = ['', '', '', null];
     const q = (v, h) => hiQ ? [[Q, v, '', h]] : [];
     const within = n => Math.round((1 - Math.pow(1 - s.p, n)) * 100);
     const rk = (r.sockets ? `r ${r.runePct}%×${r.sockets}` : 'r —') + (r.bound ? ' b' : '') + (r.addAS ? ` as ${ADDED_AS[2]}%` : '') +
       (r.q !== r.qNow ? ` q${r.q}` : '');
-    const one = s ? ['d', r.one, '', 'd'] : none;
-    rows.push([[rk, show(r.nowR), '', 'r'], one].concat(q(show(r.nowQ), 'q')));
-    if (r.corrupted) { rows.push([['коррапт', '—', '', 'c'], none]); return rows; }
-    if (!s) { rows.push([['d', '—', 'нечего роллить', 'd'], none].concat(q(show(r.nowQ), 'qa'))); return rows; }
-    if (r.go) rows.push([['d≥', r.target, '', `${tip.dT}: ${within(5)}% за 5, ${within(10)}% за 10`], ['d~', show(s.end), '', 'dE']].concat(q(show(s.endQ), 'dEQ')));
-    else rows.push([['d≥', r.target, 'уже выше', 'no'], none].concat(q(show(r.nowQ), 'qa')));
-    if (r.go && r.targetN) rows.push([['d≥ до r/q', r.targetN, '', 'dTN'], none]);
-    rows.push([['max', show(s.best), '', 'max'], none].concat(q(show(s.bestQ), 'max')));
-    if (r.asWhen) rows.push([['add as', r.asWhen === 'after' ? 'после d' : 'до d', '', 'as']]);
+    const rTip = tip.r + (r.asWhen ? `. Аттакспид добавлять ${r.asWhen === 'after' ? 'после дивайнов' : 'до дивайнов'}` : '');
+    const rows = [[[rk, show(r.nowR), '', rTip], none, none].concat(q(show(r.nowQ), 'q'))];
+    if (r.corrupted) { rows.push([['коррапт', '—', '', 'c'], none, none]); return rows; }
+    if (!s) { rows.push([['d', '—', 'нечего роллить', 'd'], none, none].concat(q(show(r.nowQ), 'qa'))); return rows; }
+    const dT = `${tip.dT}: ${within(5)}% за 5, ${within(10)}% за 10` + (r.targetN ? `. Если дивайнишь до рун и заточки: ${r.targetN}` : '');
+    rows.push(r.go
+      ? [['d', r.one, '', 'd'], ['d≥', r.target, '', dT], ['d~', show(s.end), '', 'dE']].concat(q(show(s.endQ), 'dEQ'))
+      : [['d', r.one, '', 'd'], ['d≥', r.target, 'уже выше', 'no'], none].concat(q(show(r.nowQ), 'qa')));
+    rows.push([['max', show(s.best), '', 'max'], none, none].concat(q(show(s.bestQ), 'max')));
     return rows;
   }
   function badgeCompact(r) {

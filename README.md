@@ -17,21 +17,22 @@ The popup's **компактная таблица** checkbox switches between th
 Hover over a row for what it means.
 
 ```
-r 20%×1   700                       d    -1.2%   → q25   723
-d≥        715                       d~   725     → q25   748
-max       764                                    → q25   789
-add as    до d
+r 20%×2   739                                → q25   764
+d         -1.2%   d≥   754   d~   764        → q25   790
+max       806                                → q25   832
 ```
 
+Three rows: the runes, divining, the ceiling. The listing's own DPS is on the site already.
+Hover a figure for more.
+
 - **r 20%×N**: a Perfect rune in every free socket (`b`: a socket-bound rune stays; `as 15%`:
-  the attack speed mod the user adds). The listing's own DPS is on the site already.
-- **d**: one divine on average.
-- **d≥**: the target (hover it for the chance to reach it within 5 and 10 divines), or `уже выше` when
+  the attack speed mod the user adds; its tooltip says whether to add it before divining or after).
+- **d**: one divine on average. **d≥**: the target (its tooltip: the chance to reach it within 5
+  and 10 divines, and the target when divining before runes and quality), or `уже выше` when
   divining is not worth it. **d~**: the average result when stopping at the target.
 - **max**: every rerolled value at the top of its tier.
-- **→ q25**, always the last column: with runes; after divining (when divining is not worth it,
-  the same figure as the runes' one); the ceiling.
-- **add as**: whether to add the attack speed mod before divining or after.
+- **→ q25**, always the last column: with runes; after divining (the runes' figure again when
+  divining is not worth it); the ceiling.
 
 Armour shows the same rows with one figure per defence. Rings and belts keep the long text.
 
