@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.56';
+  const VERSION = '3.57';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -849,42 +849,52 @@
     (document.head || document.documentElement).appendChild(s);
   }
 
-  // With the table right of the item: the row moves left in the results (the nearest block with room
-  // left of the row), and if that is not enough its content moves left within the row, as far as the
-  // table needs to end inside that block.
+  // With the table right of the item: the tables stand in one column right of the widest item, and
+  // all rows move left together, in the results (the nearest block with room left of the rows) and
+  // if that is not enough within the rows, as far as the tables need to end inside that block.
   function fit() {
-    document.querySelectorAll('div.row[data-id]').forEach(row => {
-      const b = side && row.querySelector('.divine-ev.dev-side');
-      if (!b && !row.dataset.devShift) return;
+    const rows = [...document.querySelectorAll('div.row[data-id]')];
+    for (const row of rows) if (row.dataset.devShift) {
       row.style.transform = '';
       for (const k of row.children) k.style.transform = '';
       delete row.dataset.devShift;
-      if (!b) return;
-      const rr = row.getBoundingClientRect();
-      let box = row.parentElement;
-      while (box.parentElement && box !== document.body && box.getBoundingClientRect().left > rr.left - 40) box = box.parentElement;
-      if (box.getBoundingClientRect().left > rr.left - 40) box = row.parentElement; // no room left of the row: its parent bounds it
-      const br = box.getBoundingClientRect();
-      let need = b.getBoundingClientRect().right - br.right + 12;
-      if (need <= 0) return;
-      const out = Math.round(Math.max(0, Math.min(need, rr.left - br.left - 8)));
-      need -= out;
-      let inn = 0;
-      if (need > 0) {
-        // The leftmost drawn content: in the left column, its pieces narrower than the column itself.
-        const lc = row.querySelector(':scope > .left');
-        let left = Infinity;
-        if (lc) {
-          const w = lc.getBoundingClientRect().width;
-          for (const e of lc.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.width < w * .9) left = Math.min(left, r.left); }
-        }
-        for (const k of row.children) if (k !== lc) { const r = k.getBoundingClientRect(); if (r.width > 0) left = Math.min(left, r.left); }
-        if (left < Infinity) inn = Math.round(Math.max(0, Math.min(need, left - rr.left - 8)));
+    }
+    document.querySelectorAll('.divine-ev.dev-side').forEach(b => b.style.removeProperty('left'));
+    if (!side) return;
+    const it = rows.map(row => ({ row, b: row.querySelector('.divine-ev.dev-side') })).filter(x => x.b && x.b.getBoundingClientRect().width > 0);
+    if (!it.length) return;
+    const r0 = it[0].row.getBoundingClientRect();
+    let box = it[0].row.parentElement;
+    while (box.parentElement && box !== document.body && box.getBoundingClientRect().left > r0.left - 40) box = box.parentElement;
+    if (box.getBoundingClientRect().left > r0.left - 40) box = it[0].row.parentElement; // no room left of the rows: their parent bounds them
+    const br = box.getBoundingClientRect();
+    let X = -Infinity, W = 0, roomOut = Infinity, roomIn = Infinity;
+    for (const x of it) {
+      const rr = x.row.getBoundingClientRect();
+      x.mid = x.b.parentElement.getBoundingClientRect();
+      X = Math.max(X, x.mid.right + 12);
+      W = Math.max(W, x.b.getBoundingClientRect().width);
+      roomOut = Math.min(roomOut, rr.left - br.left - 8);
+      // The leftmost drawn content: in the left column, its pieces narrower than the column itself.
+      const lc = x.row.querySelector(':scope > .left');
+      let left = Infinity;
+      if (lc) {
+        const w = lc.getBoundingClientRect().width;
+        for (const e of lc.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.width < w * .9) left = Math.min(left, r.left); }
       }
-      if (out) row.style.transform = `translateX(${-out}px)`;
-      if (inn) for (const k of row.children) k.style.transform = `translateX(${-inn}px)`;
-      if (out || inn) row.dataset.devShift = out + inn;
-    });
+      for (const k of x.row.children) if (k !== lc) { const r = k.getBoundingClientRect(); if (r.width > 0) left = Math.min(left, r.left); }
+      roomIn = Math.min(roomIn, left < Infinity ? left - rr.left - 8 : 0);
+    }
+    let need = X + W - br.right + 8;
+    const out = Math.round(Math.max(0, Math.min(need, roomOut)));
+    need -= out;
+    const inn = Math.round(Math.max(0, Math.min(need, roomIn)));
+    for (const x of it) {
+      x.b.style.left = Math.round(X - x.mid.left) + 'px';
+      if (out) x.row.style.transform = `translateX(${-out}px)`;
+      if (inn) for (const k of x.row.children) k.style.transform = `translateX(${-inn}px)`;
+      if (out || inn) x.row.dataset.devShift = out + inn;
+    }
   }
   addEventListener('resize', () => { try { fit(); } catch (e) { console.warn(TAG, e); } });
 
