@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.59';
+  const VERSION = '3.60';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -841,6 +841,7 @@
       .dev-c table{border-collapse:collapse}
       .dev-c td{padding:0 4px;white-space:pre;vertical-align:baseline;cursor:help}
       .dev-c td.k{opacity:.7;padding-left:0}
+      .dev-c tr+tr td{border-top:1px solid rgba(255,255,255,.14)}
       .dev-c td.sep{border-left:1px solid rgba(255,255,255,.18);padding-left:8px}
       .dev-c td.v{text-align:right}
       .dev-c td.x{opacity:.75;padding-right:8px}
