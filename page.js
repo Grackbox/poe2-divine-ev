@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const TAG = '[divine-ev]';
-  const VERSION = '3.58';
+  const VERSION = '3.59';
   const SAMPLES = 4000;
   const GOOD = 5;            // highlight when the target is at least this % above the current DPS
   const RUNE_PP = 20;        // Perfect Iron Rune: 20% increased Physical Damage per socket on a weapon
@@ -720,9 +720,9 @@
     if (!s) { rows.push([['d', '—', 'нечего роллить', 'd'], none, none].concat(q(show(r.nowQ), 'qa'))); return rows; }
     const dT = `${tip.dT}: ${within(5)}% за 5, ${within(10)}% за 10` + (r.targetN ? `. В скобках: цель, если дивайнишь до рун и заточки` : '');
     rows.push(r.go
-      ? [['d', r.one, '', 'd'], ['d≥', r.target, r.targetN ? `(${r.targetN})` : '', dT], ['d~', show(s.end), '', 'dE']].concat(q(show(s.endQ), 'dEQ', true))
+      ? [['d', r.one, '', 'd'], ['d≥', r.target, r.targetN ? r.targetN.split('\n').map(l => `(${l})`).join('\n') : '', dT], ['d~', show(s.end), '', 'dE']].concat(q(show(s.endQ), 'dEQ', true))
       : [['d', r.one, '', 'd'], ['d≥', r.target, 'уже выше', 'no'], none].concat(q(show(r.nowQ), 'qa', true)));
-    rows.push([['max', show(s.best), '', 'max'], { note: `тек. руны ${show(s.bestN)}`, span: 2, h: tip.maxN }].concat(q(show(s.bestQ), 'max')));
+    rows.push([['max', show(s.best), '', 'max'], { note: show(s.bestN).split('\n').map((l, i) => (i ? '          ' : 'тек. руны ') + l).join('\n'), span: 2, h: tip.maxN }].concat(q(show(s.bestQ), 'max')));
     return rows;
   }
   function badgeCompact(r) {
@@ -736,13 +736,13 @@
     return table(rows, s && !r.corrupted ? (go && pct(s.end, r.nowR.total) >= GOOD ? 'good' : !go ? 'bad' : '') : '');
   }
   function badgeArmourCompact(r) {
-    const show = o => r.stats.map(st => `${SHORT[st]} ${R(o[st])}`).join(' / ');
+    const show = o => r.stats.map(st => `${SHORT[st]} ${R(o[st])}`).join('\n');
     const avg = (o, ref) => fmt((r.stats.reduce((a, st) => a + o[st] / ref[st], 0) / r.stats.length - 1) * 100);
     const s = r.sim, go = s && s.T > 1;
     const x = Object.assign({}, r, { runePct: RUNE_DEF, go, phys: '',
       one: s ? fmt((s.mean - 1) * 100) : '',
-      target: s ? r.stats.map(st => `${SHORT[st]} ${R(r.nowR[st] * s.T)}`).join(' / ') : '' });
-    const tn = s ? r.stats.map(st => `${SHORT[st]} ${R(r.asIs[st] * s.TN)}`).join(' / ') : '';
+      target: s ? r.stats.map(st => `${SHORT[st]} ${R(r.nowR[st] * s.T)}`).join('\n') : '' });
+    const tn = s ? r.stats.map(st => `${SHORT[st]} ${R(r.asIs[st] * s.TN)}`).join('\n') : '';
     x.targetN = s && go && tn !== x.target ? tn : '';
     const rows = compactRows(x, show);
     const goodEnd = s && go && (r.stats.reduce((a, st) => a + s.end[st] / r.nowR[st], 0) / r.stats.length - 1) * 100 >= GOOD;
@@ -839,12 +839,12 @@
       .divine-ev.dev-side{position:absolute;left:calc(100% + 12px);top:0;margin:0;z-index:5}
       .middle:has(> .dev-side){position:relative}
       .dev-c table{border-collapse:collapse}
-      .dev-c td{padding:0 4px;white-space:nowrap;vertical-align:baseline;cursor:help}
+      .dev-c td{padding:0 4px;white-space:pre;vertical-align:baseline;cursor:help}
       .dev-c td.k{opacity:.7;padding-left:0}
       .dev-c td.sep{border-left:1px solid rgba(255,255,255,.18);padding-left:8px}
       .dev-c td.v{text-align:right}
       .dev-c td.x{opacity:.75;padding-right:8px}
-      .dev-c td.n{opacity:.75;white-space:normal;max-width:20em}
+      .dev-c td.n{opacity:.75;white-space:pre;max-width:20em}
       .dev-c td.box{outline:1px solid #d9a441;outline-offset:-1px}`;
     (document.head || document.documentElement).appendChild(s);
   }
@@ -896,7 +896,7 @@
       if (out || inn) x.row.dataset.devShift = out + inn;
     }
   }
-  addEventListener('resize', () => { try { fit(); } catch (e) { console.warn(TAG, e); } });
+  window.addEventListener('resize', () => { try { fit(); } catch (e) { console.warn(TAG, e); } });
 
   let queued = false;
   function scan() {
